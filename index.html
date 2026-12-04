@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b1220">
-<title>TOEIC Speaking 실전 모의고사 · 3세트 33문항</title>
-<meta name="description" content="실제 토익스피킹 시험 순서와 타이머 그대로 연습하는 실전 모의고사. 자체 창작 3세트 33문항, TTS 질문 낭독, 마이크 녹음과 모범답안 복습.">
+<title>TOEIC Speaking 실전 모의고사 · 파트별 문제은행 51</title>
+<meta name="description" content="실제 토익스피킹 시험 순서·타이머로 연습하는 실전 모의고사 3세트와, 파트별 문제은행(파트5 51문제 실전 답변집)·문장 패턴 245개. 문제와 모범답안·해석을 한 번에 펼쳐 보고 TTS로 듣습니다.">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="styles.css">
@@ -22,7 +22,8 @@
     </div>
     <nav class="site-nav">
       <button class="nav-link" data-scroll="#sets">실전 모의고사</button>
-      <button class="nav-link" data-scroll="#parts">파트 연습</button>
+      <button class="nav-link" data-go="bank">파트별 문제은행</button>
+      <button class="nav-link" data-go="patterns">문장 패턴</button>
       <button class="nav-link" data-scroll="#guide">이용 안내</button>
     </nav>
   </header>
@@ -33,19 +34,19 @@
       <div class="hero-copy">
       <p class="eyebrow"><span class="dot"></span> 실전과 동일한 순서 · 타이머 · 음성</p>
       <h1>토익스피킹,<br><span>시험장 그대로</span> 연습하세요.</h1>
-      <p class="hero-sub">3세트 × 11문항, 총 33문항. 준비 시간과 답변 시간이 실제 시험처럼 자동으로 흘러가고, 내 목소리가 문항별로 녹음되어 모범답안과 바로 비교할 수 있습니다.</p>
+      <p class="hero-sub">실전 모의고사 3세트 × 11문항, 그리고 파트별 문제은행. Part 5는 답변집 <b>51문제</b>를 동의·비동의 답변과 해석까지 그대로 담았고, 문장 패턴 <b>245개</b>를 TTS로 바로 들으며 입에 붙일 수 있습니다.</p>
       <div class="hero-cta">
         <button class="btn primary lg" id="heroStart">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.14v13.72L19 12z"/></svg>
           실전 모의고사 시작
         </button>
-        <button class="btn ghost lg" data-scroll="#parts">파트별로 연습하기</button>
+        <button class="btn ghost lg" data-go="bank" data-part-go="5">문제은행 51문제 보기</button>
       </div>
       <ul class="hero-stats">
-        <li><b>33</b><span>자체 창작 문항</span></li>
-        <li><b>11</b><span>문항 / 1세트</span></li>
+        <li><b>33</b><span>실전 문항</span></li>
+        <li><b>51</b><span>Part 5 답변</span></li>
+        <li><b>245</b><span>문장 패턴</span></li>
         <li><b>20분</b><span>실전 1회</span></li>
-        <li><b>0원</b><span>로그인 없이</span></li>
       </ul>
       </div>
     <div class="hero-mock" aria-hidden="true">
@@ -76,12 +77,21 @@
     <section id="parts" class="block">
       <div class="block-head">
         <div>
-          <h2>파트별 집중 연습</h2>
-          <p>약한 파트만 골라 문항 단위로 연습합니다. Part 5에는 보너스 주제 4개가 더 있습니다.</p>
+          <h2>파트별 문제은행</h2>
+          <p>약한 파트만 골라 집중 공략합니다. 문제를 누르면 문제·해석·모범답안·핵심 패턴이 한 번에 펼쳐지고, 어려움·외움으로 표시하며 암기할 수 있어요.</p>
         </div>
-        <span class="pill">33 + 4문항</span>
+        <span class="pill">33 + 51문항</span>
       </div>
       <div class="part-grid" id="partGrid"><!-- JS --></div>
+
+      <button class="bank-banner" data-go="patterns">
+        <span class="bb-ico">🗂️</span>
+        <span class="bb-copy">
+          <b>문장 패턴 245개 · 주제별 공략</b>
+          <em>I can ~ / First, ~ / For example, ~ / For these reasons ~ — 예문과 해석을 TTS로 듣기</em>
+        </span>
+        <span class="bb-go">바로 보기 →</span>
+      </button>
     </section>
 
     <section id="guide" class="block guide">
@@ -95,42 +105,90 @@
         <article class="guide-card">
           <span class="guide-ico">🎙️</span>
           <h3>마이크 · 이어폰</h3>
-          <p>시작할 때 브라우저가 마이크 권한을 요청합니다. 허용하면 문항마다 답변이 녹음되고, 거부해도 타이머로 그대로 연습할 수 있습니다. 이어폰을 쓰면 녹음에 주변 소음이 덜 들어갑니다.</p>
+          <p>실전 모의고사를 시작할 때 브라우저가 마이크 권한을 요청합니다. 허용하면 문항마다 답변이 녹음되고, 거부해도 타이머로 그대로 연습할 수 있습니다. 문제은행은 눈으로 읽고 듣는 암기 모드라 마이크를 쓰지 않습니다.</p>
         </article>
         <article class="guide-card">
           <span class="guide-ico">🔊</span>
           <h3>질문은 음성으로</h3>
-          <p>Part 3·4의 질문은 화면에 띄우지 않고 음성으로만 재생합니다(실전 동일). 음성 합성이 안 되는 브라우저에서는 질문이 화면에 표시됩니다.</p>
+          <p>실전 모의고사 Part 3·4의 질문은 화면에 띄우지 않고 음성으로만 재생합니다(실전 동일). 음성 합성이 안 되는 브라우저에서는 질문이 화면에 표시됩니다.</p>
         </article>
         <article class="guide-card">
-          <span class="guide-ico">⏱️</span>
-          <h3>타이머는 자동 진행</h3>
-          <p>준비 시간이 끝나면 "Begin speaking now" 안내와 비프음 후 답변이 시작됩니다. 답변 시간이 끝나면 다음 문항으로 자동 이동합니다.</p>
+          <span class="guide-ico">📚</span>
+          <h3>문제은행 암기 모드</h3>
+          <p>Part 5 51문제는 5개 주제 폴더(교육·직장·기술·생활·여가·사회·환경·건강)로 묶여 있습니다. 문항을 누르면 문제·해석·답변(동의/비동의 또는 보기 전체)·한글 해석·핵심 패턴이 한 번에 열리고, 검색과 상태 필터로 복습합니다.</p>
         </article>
         <article class="guide-card">
           <span class="guide-ico">📄</span>
           <h3>저작권 안전 문항</h3>
-          <p>이 사이트의 지문·표·사진·문항·모범답안은 2025–2026년 출제 경향을 참고해 새로 창작한 것입니다. ETS·YBM의 실제 기출 문장을 복제하지 않았습니다.</p>
+          <p>실전 모의고사 지문·표·사진은 2025–2026년 출제 경향을 참고해 새로 창작했습니다. 문제은행의 51문제·문장 패턴은 사용자가 직접 만든 학습 자료(답변집·패턴집)를 그대로 옮긴 것입니다.</p>
         </article>
       </div>
     </section>
   </main>
 
   <footer class="site-foot">
-    <p><b>TOEIC Speaking Mock Test</b> · 개인 연습용 웹앱 · 문항은 자체 창작물입니다.</p>
+    <p><b>TOEIC Speaking Mock Test</b> · 개인 연습용 웹앱 · 실전 세트는 자체 창작물입니다.</p>
     <p class="tiny">TOEIC is a registered trademark of ETS. 이 사이트는 ETS·YBM과 무관한 비공식 연습 도구입니다.</p>
   </footer>
 </section>
 
-<!-- ============================ PRACTICE LIST ============================ -->
-<section id="screen-practice" class="screen" aria-label="파트별 연습">
+<!-- ============================ QUESTION BANK ============================ -->
+<section id="screen-bank" class="screen" aria-label="파트별 문제은행">
   <header class="sub-top">
     <button class="back-btn" data-home>← 홈</button>
-    <h2>파트별 집중 연습</h2>
-    <span class="pill light">문항 단위 연습</span>
+    <h2>파트별 문제은행</h2>
+    <span class="pill light" id="bankPill">집중 공략</span>
   </header>
-  <div class="tabs" id="partTabs" role="tablist"><!-- JS --></div>
-  <div class="practice-wrap" id="practiceList"><!-- JS --></div>
+
+  <div class="bank-wrap">
+    <p class="bank-lead">약한 파트만 골라서 집중 공략! 문제를 누르면 <b>문제·해석·모범답안·핵심 패턴</b>이 한 번에 펼쳐집니다.<br>
+      <span class="lead-note">괄호 안 날짜는 그 문제가 모델로 한 <b>실제 출제일</b>입니다. <span class="date-chip">2026.09.27 출제</span>는 응시자 복기로 확인된 시험일, <span class="date-chip">2025.11.19 자료</span>는 학원 공개 자료 게시일(시험일 미확인), <span class="date-chip">핵심 51제 · 출제일 미표기</span>는 원본 PDF에 날짜가 없는 문항입니다. 지문·표·사진은 자체 창작입니다.</span></p>
+    <div class="part-chips" id="bankParts" role="tablist"></div>
+    <section class="bank-part-card" id="bankPartCard"><!-- JS --></section>
+
+    <div class="bank-toolbar">
+      <div class="bank-tools-row">
+        <label class="bank-search">
+          <span aria-hidden="true">🔍</span>
+          <input id="bankSearch" type="search" placeholder="주제·문장으로 찾기 (예: 쇼핑, schedule, 간식)" autocomplete="off">
+        </label>
+        <div class="state-filters" id="bankFilters" role="group" aria-label="상태 필터">
+          <button class="state-chip is-on" data-filter="all">전체</button>
+          <button class="state-chip" data-filter="new">안 본 것</button>
+          <button class="state-chip" data-filter="hard">🤯 어려움</button>
+          <button class="state-chip" data-filter="known">✅ 외움</button>
+        </div>
+      </div>
+      <div class="bank-tools-row second">
+        <button class="btn ghost sm" id="bankRandom">🎲 랜덤 한 문제</button>
+        <button class="btn ghost sm" id="bankExpandAll">모두 펼치기</button>
+        <div class="bank-progress" id="bankProgress"></div>
+      </div>
+    </div>
+
+    <div id="bankFolders" class="bank-folders"></div>
+    <p class="bank-empty" id="bankEmpty" hidden>조건에 맞는 문제가 없습니다. 검색어나 필터를 바꿔 보세요.</p>
+  </div>
+</section>
+
+<!-- ============================ PATTERNS ============================ -->
+<section id="screen-patterns" class="screen" aria-label="문장 패턴">
+  <header class="sub-top">
+    <button class="back-btn" data-home>← 홈</button>
+    <h2>주제별 공략 · 문장 패턴</h2>
+    <span class="pill light">245 패턴</span>
+  </header>
+  <div class="pattern-wrap">
+    <div class="seg-tabs" id="patternTabs" role="tablist">
+      <button class="seg-tab is-on" data-ptab="strategy" role="tab">주제별 공략</button>
+      <button class="seg-tab" data-ptab="patterns" role="tab">문장 패턴 모음</button>
+    </div>
+    <label class="bank-search pattern-search" id="patternSearchWrap" hidden>
+      <span aria-hidden="true">🔍</span>
+      <input id="patternSearch" type="search" placeholder="패턴·예문으로 찾기 (예: I can, There is, because)" autocomplete="off">
+    </label>
+    <div id="patternBody"></div>
+  </div>
 </section>
 
 <!-- ============================ EXAM ============================ -->
@@ -190,6 +248,7 @@
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <script src="data.js"></script>
+<script src="bank-data.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

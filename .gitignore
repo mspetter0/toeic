@@ -1,4 +1,5 @@
 screenshots/
 verify.py
 verify_live.py
+verify_*.py
 __pycache__/

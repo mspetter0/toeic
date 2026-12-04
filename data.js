@@ -67,6 +67,8 @@ window.EXAM_SETS = [
       {
         n: 1, part: 1, label: '여름 스포츠용품 세일 광고',
         prep: 45, answer: 45,
+        date: '2026.11.09 자료',
+        dateNote: '토스하이 파트1 #N05 공개 기출 트렌드 자료 게시일 · 실제 시험일은 확인되지 않음',
         kind: 'passage', title: 'Read the text aloud.',
         passage: 'Summer is just around the corner, and Summit Sports is ready to help you enjoy it. From June 12th to June 18th, all running shoes and athletic clothing are twenty-five percent off at our downtown store. Customers who spend fifty dollars or more will receive a free water bottle and a coupon for their next visit. Our staff can also help you find the right gear for hiking, tennis, and swimming. Stop by Summit Sports on Park Street this week, and get ready for an active summer.',
         model: 'Summer is just around the corner, and Summit Sports is ready to help you enjoy it. From June 12th to June 18th, all running shoes and athletic clothing are twenty-five percent off at our downtown store. Customers who spend fifty dollars or more will receive a free water bottle and a coupon for their next visit. Our staff can also help you find the right gear for hiking, tennis, and swimming. Stop by Summit Sports on Park Street this week, and get ready for an active summer.',
@@ -82,6 +84,8 @@ window.EXAM_SETS = [
       {
         n: 2, part: 1, label: '사내 무료 건강검진 안내',
         prep: 45, answer: 45,
+        date: '2025.11.19 자료',
+        dateNote: '토스하이 Part 1 #49 게시일 · 실제 시험일은 확인되지 않음',
         kind: 'passage', title: 'Read the text aloud.',
         passage: 'Attention, all employees. The company will offer a free health checkup for staff next Tuesday and Wednesday. Screenings will take place in the second-floor conference room from nine in the morning to four in the afternoon. The checkup includes blood pressure, vision, and hearing tests, and it takes about twenty minutes. Please sign up at the front desk by Friday if you would like to participate. Employees who work the night shift may schedule an appointment on the following Monday. We strongly encourage everyone to take advantage of this service.',
         model: 'Attention, all employees. The company will offer a free health checkup for staff next Tuesday and Wednesday. Screenings will take place in the second-floor conference room from nine in the morning to four in the afternoon. The checkup includes blood pressure, vision, and hearing tests, and it takes about twenty minutes. Please sign up at the front desk by Friday if you would like to participate. Employees who work the night shift may schedule an appointment on the following Monday. We strongly encourage everyone to take advantage of this service.',
@@ -97,6 +101,8 @@ window.EXAM_SETS = [
       {
         n: 3, part: 2, label: '길거리 — 벤치에 앉은 남자에게 손 흔드는 여자',
         prep: 45, answer: 30,
+        date: '2026.09.27 출제',
+        dateNote: '2026-09-27 시험 응시자 복기 기반 (지문·표·사진은 자체 창작)',
         kind: 'photo', title: 'Describe the picture in as much detail as you can.',
         image: 'images/street.jpg',
         imageAlt: '햇살 좋은 거리에서 벤치에 앉은 남자에게 손을 흔드는 여자',
@@ -113,6 +119,8 @@ window.EXAM_SETS = [
       {
         n: 4, part: 2, label: '창고 — 상자 3개와 여자 3명',
         prep: 45, answer: 30,
+        date: '2026.09.27 출제',
+        dateNote: '2026-09-27 시험 응시자 복기 기반 (지문·표·사진은 자체 창작)',
         kind: 'photo', title: 'Describe the picture in as much detail as you can.',
         image: 'images/warehouse.jpg',
         imageAlt: '창고에서 탁자 위 상자들을 확인하는 세 명의 여자',
@@ -130,6 +138,8 @@ window.EXAM_SETS = [
       {
         n: 5, part: 3, label: '설문 — 마지막으로 놀러 간 때와 동행',
         prep: 3, answer: 15,
+        date: '2026.09.27 출제',
+        dateNote: '2026-09-27 시험 응시자 복기 기반 (지문·표·사진은 자체 창작)',
         kind: 'audio',
         speak: "I'm conducting a survey about how people spend their free time. When was the last time you went out for fun, and who did you go with?",
         questionText: 'When was the last time you went out for fun, and who did you go with?',
@@ -144,6 +154,8 @@ window.EXAM_SETS = [
       {
         n: 6, part: 3, label: '설문 — 아침 vs 저녁 활동',
         prep: 3, answer: 15,
+        date: '2026.09.27 출제',
+        dateNote: '2026-09-27 시험 응시자 복기 기반 (지문·표·사진은 자체 창작)',
         kind: 'audio',
         speak: 'Do you prefer to do activities in the morning or in the evening? Why?',
         questionText: 'Do you prefer to do activities in the morning or in the evening? Why?',
@@ -159,6 +171,8 @@ window.EXAM_SETS = [
       {
         n: 7, part: 3, label: '설문 — 가장 즐기는 활동과 이유',
         prep: 3, answer: 30,
+        date: '2026.09.27 출제',
+        dateNote: '2026-09-27 시험 응시자 복기 기반 (지문·표·사진은 자체 창작)',
         kind: 'audio',
         speak: 'What activity do you enjoy the most, and why? Please give specific details.',
         questionText: 'What activity do you enjoy the most, and why? Please give specific details.',
@@ -175,6 +189,8 @@ window.EXAM_SETS = [
       {
         n: 8, part: 4, label: '신간 일정표 — 첫 책 발매일과 저자',
         prep: 3, answer: 15,
+        date: '2026.09.27 출제',
+        dateNote: '2026-09-27 시험 응시자 복기 기반 (지문·표·사진은 자체 창작)',
         kind: 'table', tableId: 'set1',
         speak: 'When will the first book be released, and who wrote it?',
         questionText: 'When will the first book be released, and who wrote it?',
@@ -190,6 +206,8 @@ window.EXAM_SETS = [
       {
         n: 9, part: 4, label: '신간 일정표 — 취소선이 그어진 책',
         prep: 3, answer: 15,
+        date: '2026.09.27 출제',
+        dateNote: '2026-09-27 시험 응시자 복기 기반 (지문·표·사진은 자체 창작)',
         kind: 'table', tableId: 'set1',
         speak: 'I noticed that one of the titles has a line through it. What happened to that book?',
         questionText: 'I noticed that one of the titles has a line through it. What happened to that book?',
@@ -205,6 +223,8 @@ window.EXAM_SETS = [
       {
         n: 10, part: 4, label: '신간 일정표 — 한 저자의 책 2권 소개',
         prep: 3, answer: 30,
+        date: '2026.09.27 출제',
+        dateNote: '2026-09-27 시험 응시자 복기 기반 (지문·표·사진은 자체 창작)',
         kind: 'table', tableId: 'set1', repeat: 2,
         speak: 'I am a big fan of R. Alvarez. Could you tell me about her books in detail?',
         questionText: 'I am a big fan of R. Alvarez. Could you tell me about her books in detail?',
@@ -220,17 +240,19 @@ window.EXAM_SETS = [
       {
         n: 11, part: 5, label: '의견 — 회사가 직원에게 무료 간식을 제공해야 하는가',
         prep: 45, answer: 60,
+        date: '2026.09.27 출제',
+        dateNote: '2026-09-27 시험 응시자 복기 기반 (지문·표·사진은 자체 창작)',
         kind: 'opinion', title: 'Express your opinion on the topic.',
         prompt: 'Some companies provide free snacks to their employees during the workday. Do you think this is a good idea? Give reasons and examples to support your opinion.',
-        model: 'I think providing free snacks is a good idea for several reasons. First, it can improve employees\u2019 mood and energy during the workday. When people work for many hours, they often feel tired in the afternoon, and a small snack can help them stay focused. For example, my previous company kept fruit and crackers in the kitchen, and my coworkers always said it helped them get through long meetings. Second, free snacks make the workplace feel more welcoming. Employees feel that the company cares about their well-being, which can increase loyalty and reduce turnover. Of course, companies should offer healthy options and keep the cost reasonable. However, I believe the benefits are much greater than the expense. For these reasons, I strongly support providing free snacks at work.',
+        model: 'I agree that companies should provide free snacks to their employees. I have two reasons. First, employees can get enough energy during the workday. For example, when I worked at my previous company, there were always fruit and crackers in the kitchen, and my coworkers said they could concentrate better in the afternoon. Second, free snacks make the workplace feel more welcoming. Employees feel that the company cares about their well-being, and they can talk with each other easily during a short break. For these reasons, I think providing free snacks is a great idea.',
         keys: [
-          '의견 먼저: I think providing free snacks is a good idea for several reasons.',
-          '이유 1 + 예시: improves mood and energy → fruit and crackers at my previous company',
-          '이유 2 + 예시: makes the workplace welcoming → increases loyalty',
-          '반론 인정: companies should offer healthy options',
-          '결론: I strongly support ~'
+          '의견 먼저: I agree that companies should provide free snacks to their employees.',
+          'I have two reasons. → First, employees can get enough energy during the workday.',
+          'For example, ~ at my previous company (짧은 개인 경험)',
+          'Second, free snacks make the workplace feel more welcoming.',
+          '결론: For these reasons, I think providing free snacks is a great idea.'
         ],
-        tip: '60초는 "의견 → 이유1+예시 → 이유2+예시 → 반론 인정 → 결론" 5단 구조. 예시는 실제 경험이 가장 자연스럽습니다.'
+        tip: '답변집 뼈대 그대로 — 의견 → I have two reasons. → First + For example → Second → For these reasons. 60초에 정확히 들어갑니다.'
       }
     ]
   },
@@ -246,6 +268,8 @@ window.EXAM_SETS = [
       {
         n: 1, part: 1, label: '칼럼 — 도시의 녹지 공간',
         prep: 45, answer: 45,
+        date: '2025.11.08 자료',
+        dateNote: '토스하이 Part 1 #46 게시일 · 실제 시험일은 확인되지 않음',
         kind: 'passage', title: 'Read the text aloud.',
         passage: 'In this month\u2019s issue, we look at how cities are creating more green space for their residents. As populations grow, many urban neighborhoods have very few parks, and residents often have nowhere to exercise or relax outdoors. This article examines how city planners are turning empty lots and old parking areas into small community gardens and walking paths. We also hear from public health experts about how access to nature can reduce stress and improve well-being. Finally, we explore what local governments can do to make green spaces safer and more comfortable for everyone.',
         model: 'In this month\u2019s issue, we look at how cities are creating more green space for their residents. As populations grow, many urban neighborhoods have very few parks, and residents often have nowhere to exercise or relax outdoors. This article examines how city planners are turning empty lots and old parking areas into small community gardens and walking paths. We also hear from public health experts about how access to nature can reduce stress and improve well-being. Finally, we explore what local governments can do to make green spaces safer and more comfortable for everyone.',
@@ -260,6 +284,8 @@ window.EXAM_SETS = [
       {
         n: 2, part: 1, label: '칼럼 — 재택근무와 주거 시장',
         prep: 45, answer: 45,
+        date: '2025.11.13 자료',
+        dateNote: '토스하이 Part 1 #48 게시일 · 실제 시험일은 확인되지 않음',
         kind: 'passage', title: 'Read the text aloud.',
         passage: 'This week\u2019s feature explores how remote work is changing the housing market. Since many employees now spend most of their week at home, demand for larger apartments with dedicated office space has risen sharply. At the same time, some families are moving away from big cities to smaller towns where housing is more affordable. In this article, we speak with real estate agents and economists about these trends and what they mean for the future of our cities. We also offer practical advice for buyers who are looking for a home that can serve as both a living space and a workplace.',
         model: 'This week\u2019s feature explores how remote work is changing the housing market. Since many employees now spend most of their week at home, demand for larger apartments with dedicated office space has risen sharply. At the same time, some families are moving away from big cities to smaller towns where housing is more affordable. In this article, we speak with real estate agents and economists about these trends and what they mean for the future of our cities. We also offer practical advice for buyers who are looking for a home that can serve as both a living space and a workplace.',
@@ -274,6 +300,8 @@ window.EXAM_SETS = [
       {
         n: 3, part: 2, label: '다리 — 강 위의 보트와 빨간 옷',
         prep: 45, answer: 30,
+        date: '2026.03.26 출제',
+        dateNote: '2026-03-26 시험 응시자 복기(다리·보트 사진)',
         kind: 'photo', title: 'Describe the picture in as much detail as you can.',
         image: 'images/bridge.jpg',
         imageAlt: '돌다리 난간에 기대 강 아래 보트를 내려다보는 사람',
@@ -290,6 +318,8 @@ window.EXAM_SETS = [
       {
         n: 4, part: 2, label: '빵집 — 카운터에서 봉투를 건네는 직원',
         prep: 45, answer: 30,
+        date: '자체 창작 사진',
+        dateNote: '출제일이 기록된 사진이 없어 새로 만든 사진입니다',
         kind: 'photo', title: 'Describe the picture in as much detail as you can.',
         image: 'images/bakery.jpg',
         imageAlt: '빵집 카운터에서 손님에게 종이봉투를 건네는 직원',
@@ -305,6 +335,8 @@ window.EXAM_SETS = [
       {
         n: 5, part: 3, label: '설문 — 빵집까지 거리와 방문 빈도',
         prep: 3, answer: 15,
+        date: '2026.03.26 출제',
+        dateNote: '2026-03-26 시험 응시자 복기 기반 (지문·표·사진은 자체 창작)',
         kind: 'audio',
         speak: 'I am conducting a survey about bakeries. How far is the bakery you visit most often from your home, and how often do you go there?',
         questionText: 'How far is the bakery you visit most often from your home, and how often do you go there?',
@@ -319,6 +351,8 @@ window.EXAM_SETS = [
       {
         n: 6, part: 3, label: '설문 — 주로 사는 빵',
         prep: 3, answer: 15,
+        date: '2026.03.26 출제',
+        dateNote: '2026-03-26 시험 응시자 복기 기반 (지문·표·사진은 자체 창작)',
         kind: 'audio',
         speak: 'What do you usually buy when you go to a bakery?',
         questionText: 'What do you usually buy when you go to a bakery?',
@@ -333,6 +367,8 @@ window.EXAM_SETS = [
       {
         n: 7, part: 3, label: '설문 — 빵집 선택 기준 (운영시간 vs 가격 vs 종류)',
         prep: 3, answer: 30,
+        date: '2026.03.26 출제',
+        dateNote: '2026-03-26 시험 응시자 복기 기반 (지문·표·사진은 자체 창작)',
         kind: 'audio',
         options: ['Operating hours', 'Price', 'Variety of bread'],
         speak: 'When you choose a bakery, which of the following is most important to you: operating hours, price, or variety of bread? Choose one and explain why with two reasons.',
@@ -350,6 +386,8 @@ window.EXAM_SETS = [
       {
         n: 8, part: 4, label: '면접 일정표 — 첫 면접 시작 시간과 지원자',
         prep: 3, answer: 15,
+        date: '2026.03.26 출제',
+        dateNote: '2026-03-26 시험 응시자 복기 기반 (지문·표·사진은 자체 창작)',
         kind: 'table', tableId: 'set2',
         speak: 'When does the first interview start, and who is the candidate?',
         questionText: 'When does the first interview start, and who is the candidate?',
@@ -364,6 +402,8 @@ window.EXAM_SETS = [
       {
         n: 9, part: 4, label: '면접 일정표 — 같은 대학 지원자 수 정정',
         prep: 3, answer: 15,
+        date: '2026.03.26 출제',
+        dateNote: '2026-03-26 시험 응시자 복기 기반 (지문·표·사진은 자체 창작)',
         kind: 'table', tableId: 'set2',
         speak: 'Are there three applicants from Hanul University on the schedule?',
         questionText: 'Are there three applicants from Hanul University on the schedule?',
@@ -378,6 +418,8 @@ window.EXAM_SETS = [
       {
         n: 10, part: 4, label: '면접 일정표 — 콘텐츠 마케팅 면접 2건',
         prep: 3, answer: 30,
+        date: '2026.03.26 출제',
+        dateNote: '2026-03-26 시험 응시자 복기 기반 (지문·표·사진은 자체 창작)',
         kind: 'table', tableId: 'set2', repeat: 2,
         speak: 'Could you tell me about the interviews in the content marketing field in detail?',
         questionText: 'Could you tell me about the interviews in the content marketing field in detail?',
@@ -393,17 +435,19 @@ window.EXAM_SETS = [
       {
         n: 11, part: 5, label: '의견 — 아이들 자유시간을 스포츠·생산적 활동으로 채우기',
         prep: 45, answer: 60,
+        date: '2026.03.26 출제',
+        dateNote: '2026-03-26 시험 응시자 복기 기반 (지문·표·사진은 자체 창작)',
         kind: 'opinion', title: 'Express your opinion on the topic.',
         prompt: 'Some parents fill their children\u2019s free time with sports and other productive activities. Do you think this is a good idea? Give reasons and examples to support your opinion.',
-        model: 'I think it is a good idea, but only to some extent. First, sports and productive activities help children stay healthy and learn good habits. For example, a child who plays soccer every weekend learns teamwork and discipline, and these lessons are useful for the rest of their life. Second, when parents plan activities, children spend less time on screens and are less likely to feel bored. However, children also need free time to play and use their imagination. If every hour is scheduled, they may feel stressed and lose the chance to discover what they truly enjoy. Therefore, I believe parents should encourage sports and productive activities, but they should also leave some unstructured time for their children.',
+        model: 'I agree that parents should encourage their children to do sports and other productive activities in their free time. I have two reasons. First, exercise is good for children\u2019s health and helps them relieve stress. For example, when I was in middle school, I played soccer every weekend, and I could concentrate on studying better afterward. Second, children can learn useful skills and teamwork through these activities, and they can make new friends. However, children also need free time to play and use their imagination, so parents should not fill every hour. For these reasons, I think parents should plan some activities, but they should also leave enough free time.',
         keys: [
-          '균형 의견: a good idea, but only to some extent',
-          '이유 1 + 예시: teamwork and discipline → a child who plays soccer',
-          '이유 2: less time on screens',
-          '반론: children need free time and imagination',
-          '결론: encourage activities, but leave unstructured time'
+          '의견 먼저: I agree that parents should encourage their children to do sports and other productive activities.',
+          'First, exercise is good for children\u2019s health and helps them relieve stress.',
+          'For example, when I was in middle school, I played soccer every weekend.',
+          'Second, children can learn useful skills and teamwork / make new friends.',
+          'However, children also need free time → For these reasons, I think ~'
         ],
-        tip: '"완전 찬성/반대"보다 "조건부 찬성"이 60초를 채우기 쉽습니다. However로 반대 논리를 한 번 넣으면 논리 점수가 올라갑니다.'
+        tip: '찬성으로 시작해 However로 한 번 균형을 잡고 For these reasons로 닫으면, 60초를 채우면서 논리 점수도 올라갑니다.'
       }
     ]
   },
@@ -419,6 +463,8 @@ window.EXAM_SETS = [
       {
         n: 1, part: 1, label: '공항 — 마지막 탑승 안내방송',
         prep: 45, answer: 45,
+        date: '2026.08 출제',
+        dateNote: '2026년 8월 시험 후기에서 유형(비행기 안내문)만 확인 · 지문 미복원',
         kind: 'passage', title: 'Read the text aloud.',
         passage: 'Good morning, passengers. This is the final boarding call for Flight 712 to Seattle. The gate will close in ten minutes, so please proceed to Gate 22 immediately if you have not yet boarded. Passengers with small children may board at any time. Because of strong winds this morning, our departure has been delayed by about thirty minutes, and we now expect to take off at eleven twenty. Please keep your boarding pass ready, and place any large bags in the overhead compartment. Thank you for your patience, and we wish you a pleasant flight.',
         model: 'Good morning, passengers. This is the final boarding call for Flight 712 to Seattle. The gate will close in ten minutes, so please proceed to Gate 22 immediately if you have not yet boarded. Passengers with small children may board at any time. Because of strong winds this morning, our departure has been delayed by about thirty minutes, and we now expect to take off at eleven twenty. Please keep your boarding pass ready, and place any large bags in the overhead compartment. Thank you for your patience, and we wish you a pleasant flight.',
@@ -433,6 +479,8 @@ window.EXAM_SETS = [
       {
         n: 2, part: 1, label: '광고 — 피트니스 센터 신규 회원',
         prep: 45, answer: 45,
+        date: '자체 창작',
+        dateNote: '출제일이 기록된 자료가 없어 유형만 참고해 새로 쓴 지문입니다',
         kind: 'passage', title: 'Read the text aloud.',
         passage: 'Looking for an easy way to stay in shape this winter? Join the Riverside Fitness Center today. For a limited time, new members can enjoy three months of membership for the price of two. Our center offers a fully equipped gym, an indoor swimming pool, and more than forty group classes every week, including yoga and spinning. Personal trainers are available for one-on-one sessions at a discounted rate. Visit our front desk before December 31st to sign up, or call us to schedule a free tour of the facility.',
         model: 'Looking for an easy way to stay in shape this winter? Join the Riverside Fitness Center today. For a limited time, new members can enjoy three months of membership for the price of two. Our center offers a fully equipped gym, an indoor swimming pool, and more than forty group classes every week, including yoga and spinning. Personal trainers are available for one-on-one sessions at a discounted rate. Visit our front desk before December 31st to sign up, or call us to schedule a free tour of the facility.',
@@ -448,6 +496,8 @@ window.EXAM_SETS = [
       {
         n: 3, part: 2, label: '연습실 — 기타 치는 남자와 드럼 치는 여자',
         prep: 45, answer: 30,
+        date: '2026.10.04 출제',
+        dateNote: '2026-10-04 시험 응시자 복기(연습실·교실 사진)',
         kind: 'photo', title: 'Describe the picture in as much detail as you can.',
         image: 'images/music.jpg',
         imageAlt: '연습실에서 기타를 치는 남자와 드럼을 치는 여자',
@@ -464,6 +514,8 @@ window.EXAM_SETS = [
       {
         n: 4, part: 2, label: '교실 — 발표하는 여자와 노트북 쓴 학생들',
         prep: 45, answer: 30,
+        date: '2026.10.04 출제',
+        dateNote: '2026-10-04 시험 응시자 복기(연습실·교실 사진)',
         kind: 'photo', title: 'Describe the picture in as much detail as you can.',
         image: 'images/classroom.jpg',
         imageAlt: '교실에서 칠판 앞에 서서 발표하는 여자와 노트북을 쓰는 학생들',
@@ -480,6 +532,8 @@ window.EXAM_SETS = [
       {
         n: 5, part: 3, label: '설문 — 집 근처 헬스장과 이용 빈도',
         prep: 3, answer: 15,
+        date: '자체 창작',
+        dateNote: '해당 시험의 Q5~Q7은 복원되지 않아 유형만 참고해 새로 만들었습니다',
         kind: 'audio',
         speak: 'I am conducting a survey about exercise habits. Is there a gym near your home, and how often do you go there?',
         questionText: 'Is there a gym near your home, and how often do you go there?',
@@ -494,6 +548,8 @@ window.EXAM_SETS = [
       {
         n: 6, part: 3, label: '설문 — 실내 운동 vs 야외 운동',
         prep: 3, answer: 15,
+        date: '자체 창작',
+        dateNote: '해당 시험의 Q5~Q7은 복원되지 않아 유형만 참고해 새로 만들었습니다',
         kind: 'audio',
         speak: 'Do you prefer to exercise indoors or outdoors? Why?',
         questionText: 'Do you prefer to exercise indoors or outdoors? Why?',
@@ -508,6 +564,8 @@ window.EXAM_SETS = [
       {
         n: 7, part: 3, label: '설문 — 친구와 볼 영화 (SF vs 코미디 vs 액션)',
         prep: 3, answer: 30,
+        date: '2026.07.04 출제',
+        dateNote: '2026-07-04 시험 응시자 복기(영화 3택)',
         kind: 'audio',
         options: ['Science fiction', 'Comedy', 'Action'],
         speak: 'Which type of movie would you choose to watch with your friends: science fiction, comedy, or action? Choose one and explain why with two reasons.',
@@ -525,6 +583,8 @@ window.EXAM_SETS = [
       {
         n: 8, part: 4, label: '컨퍼런스 일정표 — 개회 시간과 기조 연설자',
         prep: 3, answer: 15,
+        date: '2026.07.04 출제',
+        dateNote: '2026-07-04 시험 응시자 복기(컨퍼런스 일정표)',
         kind: 'table', tableId: 'set3',
         speak: 'What time does the conference begin, and who gives the opening keynote?',
         questionText: 'What time does the conference begin, and who gives the opening keynote?',
@@ -539,6 +599,8 @@ window.EXAM_SETS = [
       {
         n: 9, part: 4, label: '컨퍼런스 일정표 — 시간이 바뀐 세션',
         prep: 3, answer: 15,
+        date: '2026.07.04 출제',
+        dateNote: '2026-07-04 시험 응시자 복기(컨퍼런스 일정표)',
         kind: 'table', tableId: 'set3',
         speak: 'I see that one of the sessions has a different time than I expected. What happened to it?',
         questionText: 'I see that one of the sessions has a different time than I expected. What happened to it?',
@@ -553,6 +615,8 @@ window.EXAM_SETS = [
       {
         n: 10, part: 4, label: '컨퍼런스 일정표 — 광고·마케팅 세션 2개',
         prep: 3, answer: 30,
+        date: '2026.07.04 출제',
+        dateNote: '2026-07-04 시험 응시자 복기(컨퍼런스 일정표)',
         kind: 'table', tableId: 'set3', repeat: 2,
         speak: 'I am interested in advertising and marketing. Which two sessions should I attend, and when are they?',
         questionText: 'I am interested in advertising and marketing. Which two sessions should I attend, and when are they?',
@@ -566,19 +630,21 @@ window.EXAM_SETS = [
         tip: 'Q10은 30초라 두 항목을 정확히 말하는 것이 우선입니다. 시간이 남으면 저녁 세션을 덧붙이세요.'
       },
       {
-        n: 11, part: 5, label: '의견 — 리더에게 가장 중요한 자질 (의사소통 vs 시간관리 vs 동기부여)',
+        n: 11, part: 5, label: '의견 — 리더에게 가장 중요한 자질 (의사소통 vs 의사결정 vs 업무 지식)',
         prep: 45, answer: 60,
+        date: '2026.03.06 자료',
+        dateNote: '유튜브 멜토스 기출 테마 정리 게시일 · 실제 시험일은 확인되지 않음',
         kind: 'opinion', title: 'Express your opinion on the topic.',
-        prompt: 'Which of the following is the most important quality for a leader: communication skills, time-management skills, or the ability to motivate others? Choose one and explain why, with examples.',
-        model: 'I believe the ability to motivate others is the most important quality for a leader. First, a leader cannot achieve anything alone. Even the best plan will fail if team members are not willing to work hard, and a leader who motivates people can bring out their best effort. For example, my former manager always recognized small achievements and explained why our work mattered. As a result, our team worked overtime willingly during a difficult project and finished it on time. Second, motivation helps a team stay positive when problems appear. Communication and time management are also important, but without motivation, people lose energy and ideas. For these reasons, I think the ability to motivate others is the most valuable leadership quality.',
+        prompt: 'Which of the following is the most important quality for a team leader: good communication skills, strong decision-making ability, or deep knowledge of the job? Choose one and explain why, with examples.',
+        model: 'I think good communication skills are the most important quality for a team leader. I have two reasons. First, a boss can talk with employees easily, so they can understand each other better. For example, when I was an intern, my team leader talked with us every morning, and we finished our project early. Second, employees can share their ideas freely. When people feel free to speak, the team can find better solutions. Strong decision-making ability and deep knowledge of the job are also important, but without communication, a team cannot work together. For these reasons, I think communication skills are the most important.',
         keys: [
-          '3택 중 하나를 첫 문장에: the ability to motivate others',
-          '이유 1 + 예시: a leader cannot achieve anything alone → my former manager recognized small achievements',
-          '이유 2: motivation helps a team stay positive',
-          '다른 보기 인정: Communication and time management are also important, but ~',
-          '결론: the most valuable leadership quality'
+          '보기 중 하나를 첫 문장에: I think good communication skills are the most important quality for a team leader.',
+          'First, a boss can talk with employees easily, so they can understand each other better.',
+          'For example, when I was an intern, my team leader talked with us every morning.',
+          'Second, employees can share their ideas freely.',
+          '다른 보기 인정: ~ are also important, but ~ → For these reasons, I think ~'
         ],
-        tip: '3택 문항은 고르지 않은 보기를 한 번 인정해 주고 "but"으로 되돌리면 논리 점수가 올라갑니다.'
+        tip: '3택 문항은 고르지 않은 보기를 한 번 인정해 주고 but으로 되돌리면 논리 점수가 올라갑니다. 답변집 직장 01의 문장을 그대로 씁니다.'
       }
     ]
   }
@@ -589,6 +655,8 @@ window.EXTRA_OPINIONS = [
   {
     id: 'x1', n: 12, part: 5, label: '보너스 — 그룹 프로젝트와 삶의 기술',
     prep: 45, answer: 60, kind: 'opinion', title: 'Express your opinion on the topic.',
+    date: '2026.10.04 출제',
+    dateNote: '2026-10-04 시험 응시자 복기(그룹 프로젝트의 효용)',
     prompt: 'Do you agree that group projects help students develop life skills? Give reasons and examples to support your opinion.',
     model: 'I agree that group projects help students develop life skills. First, students learn how to communicate with people who have different ideas. In a group project, they have to explain their opinions, listen to others, and sometimes compromise. For example, when I did a group presentation in college, two members wanted completely different topics, so we had to discuss and combine them. Second, group projects teach time management and responsibility. Each person has a deadline, and if one member is late, the whole team is affected. This experience is very similar to working at a company. Of course, group projects can be unfair when one person does all the work, but teachers can prevent this by checking each member\u2019s contribution. Overall, I believe the benefits are greater than the problems.',
     keys: ['찬성 의견 먼저', '이유 1: communication and compromise + 대학 발표 경험', '이유 2: time management and responsibility', '반론: 무임승차 문제 → 교사의 기여도 확인', '결론: benefits are greater'],
@@ -597,6 +665,8 @@ window.EXTRA_OPINIONS = [
   {
     id: 'x2', n: 13, part: 5, label: '보너스 — 일과 무관한 취미',
     prep: 45, answer: 60, kind: 'opinion', title: 'Express your opinion on the topic.',
+    date: '출제일 미표기',
+    dateNote: '주제만 확인되고 실제 출제일은 기록되지 않았습니다',
     prompt: 'Some people believe everyone should have a hobby that is completely unrelated to their work. Do you agree? Give reasons and examples.',
     model: 'I strongly agree that people should have a hobby unrelated to their work. First, a different activity helps people recover from stress. If your job requires sitting at a computer all day, cooking or hiking gives your body and mind a complete change. For example, my coworker started pottery classes last year, and she says she forgets about work completely while making bowls. Second, hobbies can give people a new source of confidence. When you learn something outside your job, you feel that you are more than your job title. This can help you stay positive when work is difficult. Some people say they are too busy for hobbies, but even thirty minutes a week can make a difference. For these reasons, I believe everyone should have at least one hobby unrelated to work.',
     keys: ['강한 찬성', '이유 1: stress recovery + 도예 수업 예시', '이유 2: new source of confidence', '반론: too busy → thirty minutes a week', '결론'],
@@ -605,6 +675,8 @@ window.EXTRA_OPINIONS = [
   {
     id: 'x3', n: 14, part: 5, label: '보너스 — 비닐봉투 요금제',
     prep: 45, answer: 60, kind: 'opinion', title: 'Express your opinion on the topic.',
+    date: '출제일 미표기',
+    dateNote: '주제만 확인되고 실제 출제일은 기록되지 않았습니다',
     prompt: 'Some stores charge customers for plastic bags. Do you think this is a good policy? Give reasons and examples.',
     model: 'I think charging for plastic bags is a good policy. First, it reduces the amount of plastic waste. When bags are free, people often take them without thinking, and most of them are thrown away immediately. A small fee makes people bring their own bags. For example, since my local supermarket started charging for bags, I have used a reusable bag every time I shop, and I see many other customers doing the same. Second, the money can be used for environmental projects. Some stores donate the fees to local clean-up programs. Of course, the fee should be low enough that it does not burden poor families. However, I believe a small charge is an effective way to change habits and protect the environment.',
     keys: ['찬성', '이유 1: reduces plastic waste + 마트 예시', '이유 2: money for environmental projects', '반론: burden on poor families → keep the fee low', '결론'],
@@ -613,6 +685,8 @@ window.EXTRA_OPINIONS = [
   {
     id: 'x5', n: 15, part: 5, label: '보너스 — 가족 모두의 가사분담 (Household Chores)',
     prep: 45, answer: 60, kind: 'opinion', title: 'Express your opinion on the topic.',
+    date: '출제일 미표기',
+    dateNote: '주제만 확인되고 실제 출제일은 기록되지 않았습니다',
     prompt: 'Do you agree or disagree with the following statement? All family members, including older children, should share household chores equally. Give specific reasons and examples to support your opinion.',
     model: 'I agree that all family members, including older children, should share household chores equally. First, doing chores teaches children responsibility and independence. When children wash dishes or do laundry regularly, they learn that they are part of the family and that their actions affect others. For example, my parents asked me to clean the kitchen every evening starting in middle school, and now I can take care of myself without anyone\u2019s help. Second, sharing chores strengthens family bonds and saves time. When everyone does a little, no one has to spend the whole weekend cleaning, so the family can spend that time together instead. In my family, we clean the house together on Saturday mornings and then have lunch, and it has become a time we actually enjoy. Of course, parents should give children tasks that suit their age. Overall, I believe equal sharing of chores benefits both the family and the children.',
     keys: [
@@ -627,6 +701,8 @@ window.EXTRA_OPINIONS = [
   {
     id: 'x4', n: 16, part: 5, label: '보너스 — 외국어 학습의 장점',
     prep: 45, answer: 60, kind: 'opinion', title: 'Express your opinion on the topic.',
+    date: '2025.10.31 자료',
+    dateNote: '토스하이 Part 5 #25 게시일 · 실제 시험일은 확인되지 않음',
     prompt: 'What are the benefits of learning a foreign language? Give reasons and examples.',
     model: 'I believe learning a foreign language has several important benefits. First, it opens the door to new cultures and people. When you speak someone\u2019s language, even a little, they feel respected, and it is much easier to build a relationship. For example, I studied Spanish for two years, and during a trip to Spain I could talk with local shop owners, which made the trip much more memorable. Second, learning a language improves memory and problem-solving skills. Many studies show that bilingual people are better at focusing on details. Finally, language skills can create career opportunities, because many companies need employees who can work with international clients. For these reasons, I think learning a foreign language is one of the best investments a person can make.',
     keys: ['장점 3개 구조', '이유 1: cultures and people + 스페인 여행 예시', '이유 2: memory and problem-solving', '이유 3: career opportunities', '결론: best investment'],

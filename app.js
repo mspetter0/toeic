@@ -1,5 +1,8 @@
 /* =====================================================================
    TOEIC Speaking Mock Test — app
+   · 실전 모의고사 (타이머 · TTS · 녹음)
+   · 파트별 문제은행 (문제·해석·모범답안·패턴을 한 번에, 암기 모드)
+   · 문장 패턴 모음 (245개 · TTS)
    ===================================================================== */
 (function () {
   'use strict';
@@ -9,8 +12,11 @@
   const pad = (n) => String(n).padStart(2, '0');
   const mmss = (sec) => pad(Math.floor(Math.max(0, sec) / 60)) + ':' + pad(Math.ceil(Math.max(0, sec) % 60));
   const KEY_SETTINGS = 'toeicSpeak.settings.v1';
+  const KEY_BANK = 'toeicSpeak.bank.v1';
+  const KEY_CUSTOM = 'toeicSpeak.bank.custom.v1';
   const DBG = (name, extra) => { if (window.__TOEIC_DEBUG) (window.__dbg = window.__dbg || []).push(name + (extra ? ' ' + JSON.stringify(extra) : '')); };
   const dbgPhase = () => session ? session.phase : 'none';
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   const state = {
     settings: { sound: true, hideQuestions: true },
@@ -21,11 +27,17 @@
     micSource: null,
     waveRaf: 0,
     level: 0,
-    practicePart: 1
+    bankPart: 5,
+    bankQuery: '',
+    bankFilter: 'all',
+    openFolders: {},
+    openItems: {},
+    patternTab: 'strategy',
+    patternQuery: '',
+    patternOpen: {}
   };
 
   let session = null;
-  let betweenTimer = null;
 
   /* ---------------- settings ---------------- */
   try {
@@ -104,6 +116,13 @@
     if (!lines.length) { onend && onend(); return; }
     const [head, ...rest] = lines;
     speak(head, { onend: () => setTimeout(() => speakSequence(rest, onend), 650) });
+  }
+
+  function speakFromEl(id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    stopSpeech();
+    speak(el.textContent || '', { rate: 0.95 });
   }
 
   /* =====================================================================
@@ -227,9 +246,6 @@
     cancelAnimationFrame(state.waveRaf);
     state.waveRaf = requestAnimationFrame(drawWave);
   }
-  function stopWave() {
-    /* keep a gentle idle animation running while the exam screen is open */
-  }
 
   /* =====================================================================
      MIC + RECORDER
@@ -323,6 +339,600 @@
   }
 
   /* =====================================================================
+     PART STRATEGY
+     ===================================================================== */
+  const PART_STRATEGY = {
+    1: {
+      ko: '문장 읽기', en: 'Read a text aloud',
+      badge: 'Q1–Q2 · 준비 45초 · 답변 45초', eval: '발음 · 억양 · 강세',
+      points: [
+        '첫 문장이 의문문이면 끝을 올리고, 안내문이면 호출하듯 또렷하게 시작해요.',
+        '숫자·날짜·고유명사(June 12th, Gate 22, twenty-five percent)는 또박또박 읽어요.',
+        '나열(A, B, and C)은 앞 항목을 살짝 올리고 마지막만 내려요.',
+        '긴 문장은 의미 단위로 끊고, 전환어(In this issue / We also / Finally)에서 쉬어요.',
+        '마지막 문장은 권유·인사 톤으로 부드럽게 마무리해요.'
+      ],
+      template: [
+        '{지문} → 의미 단위로 끊어 읽기',
+        '강세: 핵심 명사 · 숫자 · 혜택',
+        '마무리: 안내 · 권유 톤'
+      ]
+    },
+    2: {
+      ko: '사진 묘사', en: 'Describe a picture',
+      badge: 'Q3–Q4 · 준비 45초 · 답변 30초', eval: '내용 · 구성 · 유창성',
+      points: [
+        '6칸 구조: 장소 → 중심 인물 → 위치별 인물 → 세부(옷·소지품) → 배경 → 추측.',
+        '위치 표현을 먼저 정해요: On the left / On the right / In the background / Behind the table.',
+        '옷 색과 소지품을 하나씩 넣으면 문장이 길어져요.',
+        '30초는 6~7문장. 마지막은 It looks like ~ 로 추측하며 닫아요.'
+      ],
+      template: [
+        'This picture was taken in ___ .',
+        'On the left, ___ is ___ .',
+        'In the background, I can see ___ .',
+        'It looks like ___ .'
+      ]
+    },
+    3: {
+      ko: '듣고 질문에 답하기', en: 'Respond to questions',
+      badge: 'Q5–Q7 · 준비 3초 · 15/15/30초', eval: '내용 · 구성 · 유창성',
+      points: [
+        '질문이 끝나면 바로 첫 문장을 답으로 시작해요(생각할 시간이 없어요).',
+        'Q5·Q6(15초): 언제 · 누구와 · 무엇을 · 느낌 네 조각이면 충분해요.',
+        'Q7(30초, 보기 3개 중 1개): 보기 표현을 그대로 첫 문장에 넣고 First / Second로 이유 2개.',
+        '구체적 경험 한 줄(Last week, I ~)이 답변을 살려요.'
+      ],
+      template: [
+        'I usually ___ . / I prefer ___ .',
+        'Because ___ .',
+        'For example, ___ .',
+        "That's why ___ ."
+      ]
+    },
+    4: {
+      ko: '제공된 정보로 답하기', en: 'Respond using information',
+      badge: 'Q8–Q10 · 표 45초 · 15/15/30초', eval: '내용 · 구성 · 유창성',
+      points: [
+        '표를 45초 먼저 읽고 시간·이름·메모(취소선, delayed / canceled / rescheduled)를 표시해요.',
+        'Q8은 첫 행에서 시간·이름을 그대로. Q9가 틀린 전제면 Actually, ~ 로 정정해요.',
+        'Q10(30초)은 조건에 맞는 두 항목을 First ~ / Second ~ 대칭 구조로 말해요.',
+        '질문은 화면에 나오지 않고 들려줘요(Q10은 두 번). 숫자를 메모해 두세요.'
+      ],
+      template: [
+        'The first ___ is ___ at ___ .',
+        'It was supposed to be ___ , but it has been delayed.',
+        'First, ___ at ___ . Second, ___ at ___ .'
+      ]
+    },
+    5: {
+      ko: '의견 제시하기', en: 'Express an opinion',
+      badge: 'Q11 · 준비 45초 · 답변 60초', eval: '발음·억양 · 문법·어휘 · 의견의 일관성과 근거',
+      points: [
+        '첫 문장에서 입장을 분명하게! 질문 문장을 그대로 가져와요.',
+        '이유 2개는 "만능 이유"(시간 · 돈 · 스트레스 · 경험 · 관계 · 건강)에서 골라요.',
+        '예시는 "Last year, I ~ . As a result, ~" 한 가지 틀로 만들어요.',
+        '마지막은 For these reasons, I think ~ 로 입장을 한 번 더.'
+      ],
+      template: [
+        'I agree that ___ . / I think ___ .',
+        'I have two reasons.',
+        'First, ___ . For example, ___ .',
+        'Second, ___ .',
+        'For these reasons, I think ___ .'
+      ]
+    }
+  };
+
+  const HL_WORDS = [
+    'I have two reasons.', 'For these reasons,', 'For example,', 'First,', 'Second,', 'Third,',
+    'Also,', 'However,', 'So,', 'Finally,', 'In addition,'
+  ];
+
+  function highlightEn(text) {
+    let html = esc(text);
+    HL_WORDS.forEach((w) => {
+      const re = new RegExp('(^|[.?!]\\s+|\\s)(' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'g');
+      html = html.replace(re, (m, pre, hit) => pre + '<b class="hl">' + hit + '</b>');
+    });
+    return html;
+  }
+
+  /* =====================================================================
+     BANK DATA
+     ===================================================================== */
+  let CUSTOM = {};
+  try { CUSTOM = JSON.parse(localStorage.getItem(KEY_CUSTOM) || '{}') || {}; } catch (e) { CUSTOM = {}; }
+  let BANK = { status: {}, seen: {} };
+  try { BANK = Object.assign(BANK, JSON.parse(localStorage.getItem(KEY_BANK) || '{}') || {}); } catch (e) { /* ignore */ }
+  function saveBank() {
+    try { localStorage.setItem(KEY_BANK, JSON.stringify(BANK)); } catch (e) { /* ignore */ }
+  }
+  function saveCustom() {
+    try { localStorage.setItem(KEY_CUSTOM, JSON.stringify(CUSTOM)); } catch (e) { /* ignore */ }
+  }
+
+  function examItem(q, set) {
+    return {
+      id: set.id + '-q' + q.n,
+      part: q.part,
+      badge: 'Q' + q.n,
+      title: q.label.replace(/^의견 — /, ''),
+      type: q.part === 5 ? '찬반' : '',
+      question: q.prompt || q.questionText || '',
+      questionKo: '',
+      passage: q.passage || '',
+      image: q.image || '',
+      tableId: q.tableId || '',
+      options: q.options || null,
+      answers: q.part === 5 ? [{ label: '모범답안', en: q.model, ko: '' }] : [{ label: '모범답안', en: q.model, ko: '' }],
+      keys: q.keys || [],
+      tip: q.tip || '',
+      setLabel: set.label,
+      date: q.date || '',
+      dateNote: q.dateNote || ''
+    };
+  }
+
+  function pdfItem(q, catKey, catName) {
+    return {
+      id: q.id,
+      part: 5,
+      badge: catName,
+      title: q.title,
+      type: q.type,
+      question: q.question,
+      questionKo: q.questionKo,
+      answers: q.answers,
+      keys: [],
+      tip: '',
+      catKey,
+      date: '핵심 51제 · 출제일 미표기',
+      dateNote: '원본 답변집 PDF에 출제 날짜가 적혀 있지 않은 문항입니다'
+    };
+  }
+
+  function customItems(part) {
+    const list = CUSTOM[part] || [];
+    return list.map((c) => ({
+      id: c.id,
+      part: part,
+      badge: '내 문제',
+      title: c.title,
+      type: c.type || '찬반',
+      question: c.question,
+      questionKo: c.questionKo || '',
+      answers: (c.answers || []).filter((a) => a.en),
+      keys: [],
+      tip: '',
+      custom: true,
+      catKey: c.catKey || '',
+      date: '',
+      dateNote: ''
+    }));
+  }
+
+  function bankModel(part) {
+    if (part === 5) {
+      const folders = PART5_BANK.map((c) => ({
+        key: c.key,
+        title: c.name,
+        note: c.questions.length + '문제',
+        items: c.questions.map((q) => pdfItem(q, c.key, c.name))
+      }));
+      const bonus = [];
+      EXAM_SETS.forEach((set) => set.questions.filter((q) => q.part === 5).forEach((q) => bonus.push(examItem(q, set))));
+      (window.EXTRA_OPINIONS || []).forEach((q) => bonus.push(examItem(q, { id: 'extra', label: '보너스' })));
+      if (bonus.length) folders.push({ key: 'bonus', title: '보너스 · 실전 Q11', note: bonus.length + '문제', items: bonus });
+      const mine = customItems(5);
+      const rest = [];
+      mine.forEach((it) => {
+        const target = folders.find((f) => f.key === it.catKey);
+        if (target) target.items.push(it);
+        else rest.push(it);
+      });
+      if (rest.length) folders.push({ key: 'mine', title: '내가 추가한 문제', note: rest.length + '문제', items: rest });
+      return folders;
+    }
+    const folders = EXAM_SETS.map((set) => ({
+      key: set.id,
+      title: set.label + ' · ' + set.title,
+      note: '',
+      items: set.questions.filter((q) => q.part === part).map((q) => examItem(q, set))
+    })).filter((f) => f.items.length);
+    const mine = customItems(part);
+    if (mine.length) folders.push({ key: 'mine', title: '내가 추가한 문제', note: mine.length + '문제', items: mine });
+    return folders;
+  }
+
+  function bankCount(part) {
+    return bankModel(part).reduce((n, f) => n + f.items.length, 0);
+  }
+
+  /* ---------------- bank rendering ---------------- */
+  function partChipsHTML() {
+    return [1, 2, 3, 4, 5].map((p) => {
+      const s = PART_STRATEGY[p];
+      return `<button class="part-chip ${p === state.bankPart ? 'is-on' : ''}" data-bank-part="${p}" role="tab" aria-selected="${p === state.bankPart}">
+        <span class="pc-name">Part ${p} · ${s.ko}</span><b class="pc-count">${bankCount(p)}</b>
+      </button>`;
+    }).join('');
+  }
+
+  function strategyHTML(part) {
+    const s = PART_STRATEGY[part];
+    const extra = part === 5 ? `<span class="badge-soft">답변집 51 + 보너스 ${bankCount(5) - 51}</span>` : '';
+    return `
+      <div class="bpc-head">
+        <div class="bpc-title">
+          <h3><span>Part ${part} ${s.ko}</span> <em>${s.en}</em></h3>
+          <div class="bpc-meta">
+            <span class="q-pill">${part === 5 ? 'Q11' : part === 1 ? 'Q1–Q2' : part === 2 ? 'Q3–Q4' : part === 3 ? 'Q5–Q7' : 'Q8–Q10'}</span>
+            <span class="badge-prep">${s.badge.split('·').slice(1).join('·').trim()}</span>
+            <span class="bpc-eval">${s.eval}</span>
+            ${extra}
+          </div>
+        </div>
+        <button class="btn primary sm" data-add-q="1">+ 문제 추가</button>
+      </div>
+      <div class="bpc-grid">
+        <div class="bpc-col">
+          <h4>공략 포인트</h4>
+          <ul class="strategy-list">${s.points.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>
+        </div>
+        <div class="bpc-col">
+          <h4>답변 템플릿</h4>
+          <ol class="template-list">${s.template.map((t, i) => `<li><span class="tpl-text">${esc(t)}</span><button class="mini-say" data-say-tpl="${part}-${i}" aria-label="듣기">🔊</button></li>`).join('')}</ol>
+        </div>
+      </div>`;
+  }
+
+  function foldersFor() { return bankModel(state.bankPart); }
+
+  function matches(item, q) {
+    if (!q) return true;
+    const hay = [item.title, item.question, item.questionKo, item.passage, item.tip,
+      (item.answers || []).map((a) => a.label + ' ' + a.en + ' ' + a.ko).join(' '),
+      (item.keys || []).join(' ')].join(' ').toLowerCase();
+    return hay.includes(q.toLowerCase());
+  }
+
+  function statusOf(id) { return BANK.status[id] || ''; }
+  function isSeen(id) { return !!BANK.seen[id] || !!BANK.status[id]; }
+
+  function itemStatusChips(item) {
+    const st = statusOf(item.id);
+    return `<span class="mini-status">${st === 'known' ? '✅ 외움' : st === 'hard' ? '🤯 어려움' : ''}</span>`;
+  }
+
+  function answerBlock(item, a, idx) {
+    const sayId = 'say-' + item.id.replace(/[^a-zA-Z0-9_-]/g, '') + '-' + idx;
+    const labelClass = /동의|찬성/.test(a.label) ? 'agree' : /비동의|반대/.test(a.label) ? 'disagree' : 'neutral';
+    return `
+      <div class="ans-block">
+        <div class="ans-head">
+          <span class="ans-chip ${labelClass}">${esc(a.label)}</span>
+          <button class="mini-say" data-say="${sayId}" aria-label="${esc(a.label)} 답변 듣기">🔊 듣기</button>
+        </div>
+        <p class="ans-en" id="${sayId}">${highlightEn(a.en)}</p>
+        ${a.ko ? `<p class="ans-ko">${esc(a.ko)}</p>` : ''}
+      </div>`;
+  }
+
+  function splitSentences(text) {
+    const out = [];
+    let buf = '';
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      buf += ch;
+      if (ch === '.' || ch === '!' || ch === '?') {
+        const next = text[i + 1];
+        if (next === undefined || next === ' ') {
+          out.push(buf.trim());
+          buf = '';
+          if (next === ' ') i++;
+        }
+      }
+    }
+    if (buf.trim()) out.push(buf.trim());
+    return out;
+  }
+
+  function keySentences(item) {
+    const out = [];
+    (item.answers || []).forEach((a) => {
+      const sents = splitSentences(String(a.en || ''));
+      const picked = sents.filter((s) => /^(First,|Second,|Third,|For example,|For these reasons,|Also,|However,|I have two reasons)/.test(s));
+      picked.slice(0, 4).forEach((s) => out.push({ label: a.label, text: s }));
+    });
+    return out;
+  }
+
+  function itemDetailHTML(item) {
+    const st = statusOf(item.id);
+    const blocks = [];
+    if (item.date) blocks.push(`<div class="src-date" title="${esc(item.dateNote || '')}">(${esc(item.date)})</div>`);
+    if (item.part === 1) {
+      blocks.push(`<div class="q-block"><div class="qb-label">READ ALOUD · 지문</div><p class="qb-en" id="pass-${item.id}">${esc(item.passage)}</p></div>`);
+    } else if (item.part === 2) {
+      blocks.push(`<div class="q-photo"><img src="${esc(item.image)}" alt="${esc(item.title)}" loading="lazy"></div>`);
+    } else if (item.part === 3) {
+      blocks.push(`<div class="q-block"><div class="qb-label">QUESTION</div><p class="qb-en">${esc(item.question)}</p>
+        ${item.options ? `<div class="q-options">${item.options.map((o) => `<span>${esc(o)}</span>`).join('')}</div>` : ''}</div>`);
+    } else if (item.part === 4) {
+      if (window.TABLES[item.tableId]) blocks.push(tableHTML(window.TABLES[item.tableId]));
+      blocks.push(`<div class="q-block"><div class="qb-label">QUESTION</div><p class="qb-en">${esc(item.question)}</p></div>`);
+    } else {
+      blocks.push(`<div class="q-block opinion"><div class="qb-label">QUESTION · ${esc(item.type || '의견')}</div>
+        <p class="qb-en">${esc(item.question)}</p>
+        ${item.questionKo ? `<p class="qb-ko">${esc(item.questionKo)}</p>` : ''}</div>`);
+    }
+
+    blocks.push(`<div class="ans-list">${(item.answers || []).map((a, i) => answerBlock(item, a, i)).join('')}</div>`);
+
+    if (item.keys && item.keys.length) {
+      blocks.push(`<div class="key-block"><h5>핵심 표현 · 포인트</h5><ul>${item.keys.map((k) => `<li>${esc(k)}</li>`).join('')}</ul></div>`);
+    }
+    if (item.tip) blocks.push(`<div class="tip-block"><b>전략</b> · ${esc(item.tip)}</div>`);
+
+    const ks = keySentences(item);
+    if (ks.length) {
+      blocks.push(`<div class="pattern-block"><h5>이 답변의 뼈대 문장</h5><ul>${ks.map((k) => `<li><span class="pk">${esc(k.label)}</span>${highlightEn(k.text)}</li>`).join('')}</ul></div>`);
+    }
+
+    blocks.push(`<div class="item-foot">
+        <button class="state-btn hard ${st === 'hard' ? 'is-on' : ''}" data-state="hard" data-id="${item.id}">🤯 어려움</button>
+        <button class="state-btn known ${st === 'known' ? 'is-on' : ''}" data-state="known" data-id="${item.id}">✅ 외움</button>
+        ${item.custom ? `<button class="state-btn del" data-del="${item.id}">🗑 삭제</button>` : ''}
+      </div>`);
+
+    return blocks.join('');
+  }
+
+  function itemHTML(item, idx) {
+    const open = !!state.openItems[item.id];
+    const st = statusOf(item.id);
+    return `
+      <article class="bank-item ${open ? 'is-open' : ''} ${st ? 'st-' + st : ''}" data-item="${item.id}">
+        <button class="bi-row" data-toggle="${item.id}" aria-expanded="${open}">
+          <span class="bi-no">${pad(idx + 1)}</span>
+          <span class="bi-main">
+            <span class="bi-title">${esc(item.title)}${item.custom ? '<em class="mine">내가 추가</em>' : ''}</span>
+            <span class="bi-sub">${item.date ? `<i class="bi-date">(${esc(item.date)})</i> ` : ''}${esc((item.question || item.passage || '').slice(0, 84))}${(item.question || item.passage || '').length > 84 ? '…' : ''}</span>
+          </span>
+          <span class="bi-right">
+            ${item.type ? `<span class="type-chip">${esc(item.type)}</span>` : ''}
+            ${st === 'known' ? '<span class="st-dot known">✅</span>' : st === 'hard' ? '<span class="st-dot hard">🤯</span>' : ''}
+            <span class="chev">▸</span>
+          </span>
+        </button>
+        <div class="bi-body" ${open ? '' : 'hidden'}>${open ? itemDetailHTML(item) : ''}</div>
+      </article>`;
+  }
+
+  function renderBank() {
+    $('#bankParts').innerHTML = partChipsHTML();
+    $('#bankPartCard').innerHTML = strategyHTML(state.bankPart);
+    $$('#bankFilters .state-chip').forEach((b) => b.classList.toggle('is-on', b.dataset.filter === state.bankFilter));
+    if ($('#bankSearch').value !== state.bankQuery) $('#bankSearch').value = state.bankQuery;
+
+    const q = state.bankQuery.trim();
+    const folders = foldersFor();
+    let html = '';
+    let visible = 0;
+    let known = 0;
+    let hard = 0;
+    let total = 0;
+
+    folders.forEach((f) => {
+      let items = f.items;
+      total += items.length;
+      items.forEach((it) => {
+        if (statusOf(it.id) === 'known') known++;
+        if (statusOf(it.id) === 'hard') hard++;
+      });
+      items = items.filter((it) => {
+        if (!matches(it, q)) return false;
+        const st = statusOf(it.id);
+        if (state.bankFilter === 'hard') return st === 'hard';
+        if (state.bankFilter === 'known') return st === 'known';
+        if (state.bankFilter === 'new') return !isSeen(it.id);
+        return true;
+      });
+      if (!items.length) return;
+      visible += items.length;
+      const fKnown = items.filter((it) => statusOf(it.id) === 'known').length;
+      const openKey = state.bankPart + ':' + f.key;
+      const isOpen = state.openFolders[openKey] === true;
+      html += `
+        <section class="folder ${isOpen ? 'is-open' : ''}" data-folder="${openKey}">
+          <button class="folder-head" data-folder-toggle="${openKey}" aria-expanded="${isOpen}">
+            <span class="folder-arrow">▸</span>
+            <span class="folder-name">${esc(f.title)}</span>
+            <span class="folder-meta">${items.length}문제 · 외움 ${fKnown}</span>
+          </button>
+          <div class="folder-body" ${isOpen ? '' : 'hidden'}>
+            ${items.map((it, i) => itemHTML(it, i)).join('')}
+          </div>
+        </section>`;
+    });
+
+    $('#bankFolders').innerHTML = html;
+    $('#bankEmpty').hidden = visible > 0;
+    let coreKnown = known;
+    let coreTotal = total;
+    let bonusKnown = 0;
+    if (state.bankPart === 5) {
+      coreTotal = 51;
+      coreKnown = 0;
+      let bonusTotal = 0;
+      folders.forEach((f) => {
+        if (f.key === 'bonus' || f.key === 'mine') {
+          bonusTotal += f.items.length;
+          bonusKnown += f.items.filter((it) => statusOf(it.id) === 'known').length;
+        } else {
+          coreKnown += f.items.filter((it) => statusOf(it.id) === 'known').length;
+        }
+      });
+      $('#bankProgress').innerHTML = `<span>외운 문제 <b>${coreKnown}</b>/${coreTotal}</span>` +
+        `<span class="bp-bonus">보너스 <b>${bonusKnown}</b>/${bonusTotal}</span>` +
+        `<span class="bp-hard">🤯 <b>${hard}</b></span>`;
+    } else {
+      $('#bankProgress').innerHTML = `<span>외운 문제 <b>${coreKnown}</b>/${coreTotal}</span>` +
+        `<span class="bp-hard">🤯 <b>${hard}</b></span>`;
+    }
+    $('#bankPill').textContent = `Part ${state.bankPart} · ${bankCount(state.bankPart)}문항`;
+  }
+
+  function findBankItem(id) {
+    for (const f of foldersFor()) {
+      const hit = f.items.find((it) => it.id === id);
+      if (hit) return { item: hit, folder: f };
+    }
+    return null;
+  }
+
+  /* ---------------- status toggles ---------------- */
+  function setStatus(id, st) {
+    if (!BANK.status) BANK.status = {};
+    if (BANK.status[id] === st) delete BANK.status[id];
+    else BANK.status[id] = st;
+    BANK.seen[id] = true;
+    saveBank();
+    renderBank();
+  }
+
+  /* ---------------- add question ---------------- */
+  function openAddQuestion() {
+    const part = state.bankPart;
+    const s = PART_STRATEGY[part];
+    const catOptions = part === 5
+      ? PART5_BANK.map((c) => `<option value="${c.key}">${c.name}</option>`).join('')
+      : '<option value="">-</option>';
+    openOverlay(`
+      <span class="ov-kicker">Part ${part} · ${s.ko}</span>
+      <h3>문제 추가</h3>
+      <p class="ov-sub">내가 만든 문제와 답안을 저장합니다. 이 브라우저(localStorage)에만 보관되고, 목록에 바로 나타납니다.</p>
+      <div class="add-form">
+        <label><span>주제 / 제목</span><input id="fTitle" type="text" placeholder="예: 가사분담"></label>
+        ${part === 5 ? `<label><span>주제 폴더</span><select id="fCat">${catOptions}</select></label>` : ''}
+        <label><span>질문 (영어)</span><textarea id="fQ" rows="3" placeholder="Do you agree or disagree with the following statement? ..."></textarea></label>
+        <label><span>질문 해석 (선택)</span><textarea id="fQKo" rows="2" placeholder="다음 의견에 동의하나요? ..."></textarea></label>
+        <div class="add-answer">
+          <label class="inline"><span>답변 1 라벨</span><input id="fL1" type="text" value="${part === 5 ? '동의' : '모범답안'}"></label>
+          <label><span>답변 1 (영어)</span><textarea id="fA1" rows="4" placeholder="I agree that ... I have two reasons. First, ..."></textarea></label>
+          <label><span>답변 1 해석</span><textarea id="fK1" rows="3" placeholder="...라는 데 동의합니다. 두 가지 이유가 있습니다."></textarea></label>
+        </div>
+        <div class="add-answer">
+          <label class="inline"><span>답변 2 라벨</span><input id="fL2" type="text" value="${part === 5 ? '비동의' : ''}" placeholder="비동의 (선택)"></label>
+          <label><span>답변 2 (영어)</span><textarea id="fA2" rows="4" placeholder="I disagree that ..."></textarea></label>
+          <label><span>답변 2 해석</span><textarea id="fK2" rows="3"></textarea></label>
+        </div>
+      </div>
+      <div class="ov-actions">
+        <button class="btn ghost" id="addCancel">취소</button>
+        <button class="btn primary" id="addSave">저장</button>
+      </div>`);
+    $('#addCancel').addEventListener('click', closeOverlay);
+    $('#addSave').addEventListener('click', () => {
+      const title = ($('#fTitle').value || '').trim();
+      const question = ($('#fQ').value || '').trim();
+      const a1 = ($('#fA1').value || '').trim();
+      if (!title || !question || !a1) { toast('제목·질문·답변 1은 꼭 입력해 주세요.'); return; }
+      const answers = [
+        { label: ($('#fL1').value || '모범답안').trim(), en: a1, ko: ($('#fK1').value || '').trim() }
+      ];
+      const a2 = ($('#fA2').value || '').trim();
+      if (a2) answers.push({ label: ($('#fL2').value || '답변 2').trim(), en: a2, ko: ($('#fK2').value || '').trim() });
+      const item = {
+        id: 'my-' + Date.now().toString(36),
+        title, question,
+        questionKo: ($('#fQKo').value || '').trim(),
+        catKey: part === 5 ? ($('#fCat') ? $('#fCat').value : 'edu') : '',
+        type: part === 5 ? '찬반' : '',
+        answers,
+        added: new Date().toISOString()
+      };
+      CUSTOM[part] = CUSTOM[part] || [];
+      CUSTOM[part].push(item);
+      saveCustom();
+      if (part === 5) state.openFolders['5:' + (item.catKey || 'edu')] = true;
+      state.openItems[item.id] = true;
+      closeOverlay();
+      renderBank();
+      toast('문제를 추가했습니다.');
+    });
+  }
+
+  /* =====================================================================
+     PATTERNS
+     ===================================================================== */
+  function renderPatterns() {
+    $$('#patternTabs .seg-tab').forEach((b) => b.classList.toggle('is-on', b.dataset.ptab === state.patternTab));
+    const body = $('#patternBody');
+    if (state.patternTab === 'strategy') {
+      const wrap = $('#patternSearchWrap');
+      if (wrap) wrap.hidden = true;
+      body.innerHTML = `
+        <p class="bank-lead">파트별로 무엇을 먼저 보고, 어떤 문장 틀로 답할지 정리했습니다. <b>답변 템플릿</b>은 그대로 외워 두면 60초 구성이 됩니다.</p>
+        <div class="strategy-cards">
+          ${[1, 2, 3, 4, 5].map((p) => {
+            const s = PART_STRATEGY[p];
+            return `<article class="strategy-card">
+              <div class="sc-head">
+                <span class="sc-no">PART ${p}</span>
+                <h3>${s.ko} <em>${s.en}</em></h3>
+                <span class="sc-badge">${s.badge}</span>
+              </div>
+              <div class="sc-grid">
+                <div><h4>공략 포인트</h4><ul class="strategy-list">${s.points.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>
+                <div><h4>답변 템플릿</h4><ol class="template-list">${s.template.map((t, i) => `<li><span class="tpl-text">${esc(t)}</span><button class="mini-say" data-say-tpl="${p}-${i}">🔊</button></li>`).join('')}</ol></div>
+              </div>
+            </article>`;
+          }).join('')}
+        </div>`;
+      return;
+    }
+
+    const q = state.patternQuery.trim().toLowerCase();
+    const wrap = $('#patternSearchWrap');
+    if (wrap) {
+      wrap.hidden = false;
+      const inp = $('#patternSearch');
+      if (inp && inp.value !== state.patternQuery) inp.value = state.patternQuery;
+    }
+    let html = '';
+    let shown = 0;
+    html += '<div class="pattern-groups">';
+    (window.SENTENCE_PATTERNS || []).forEach((g) => {
+      const items = g.items.filter((it) => !q || (it.en + ' ' + it.ko).toLowerCase().includes(q));
+      if (!items.length) return;
+      shown += items.length;
+      const open = q ? true : state.patternOpen[g.no] !== false;
+      html += `<section class="pattern-group ${open ? 'is-open' : ''}" data-pgroup="${g.no}">
+        <button class="pg-head" data-pgroup-toggle="${g.no}" aria-expanded="${open}">
+          <span class="pg-arrow">▸</span>
+          <span class="pg-no">${g.no}</span>
+          <span class="pg-title">${esc(g.pattern)}<em>${esc(g.patternKo)}</em></span>
+          <span class="pg-count">${items.length}</span>
+        </button>
+        <div class="pg-body" ${open ? '' : 'hidden'}>
+          ${items.map((it, i) => {
+            const sid = 'pat-' + g.no + '-' + i;
+            return `<div class="pt-row">
+              <div class="pt-texts"><p class="pt-en" id="${sid}">${esc(it.en)}</p><p class="pt-ko">${esc(it.ko)}</p></div>
+              <button class="mini-say" data-say="${sid}" aria-label="듣기">🔊</button>
+            </div>`;
+          }).join('')}
+        </div>
+      </section>`;
+    });
+    html += '</div>';
+    if (!shown) html += '<p class="bank-empty">조건에 맞는 패턴이 없습니다. 검색어를 바꿔 보세요.</p>';
+    body.innerHTML = html;
+  }
+
+  /* =====================================================================
      HOME RENDER
      ===================================================================== */
   function renderHome() {
@@ -339,70 +949,18 @@
         <button class="btn primary" data-set="${i}">모의고사 시작</button>
       </article>`).join('');
 
-    const colors = { 1: '#2563eb', 2: '#0d9488', 3: '#b45309', 4: '#7c3aed', 5: '#be123c' };
-    const desc = {
-      1: '45초 준비 · 45초 낭독',
-      2: '45초 준비 · 30초 묘사',
-      3: '3초 준비 · 15/15/30초',
-      4: '표 45초 · 15/15/30초',
-      5: '45초 준비 · 60초 답변'
-    };
     $('#partGrid').innerHTML = [1, 2, 3, 4, 5].map((p) => {
-      const count = EXAM_SETS.reduce((n, s) => n + s.questions.filter((q) => q.part === p).length, 0);
-      const extra = p === 5 ? EXTRA_OPINIONS.length : 0;
+      const s = PART_STRATEGY[p];
+      const count = bankCount(p);
       return `
-      <button class="part-card" data-part="${p}">
+      <button class="part-card" data-go="bank" data-part-go="${p}">
         <span class="part-no">PART ${p}</span>
-        <strong>${PART_INFO[p].ko}</strong>
-        <em>${desc[p]}</em>
-        <span class="count">${count + extra}문항${extra ? ' (보너스 ' + extra + ')' : ''}</span>
-        <span class="part-bar"><i style="width:${Math.min(100, (count + extra) / 11 * 100)}%;background:${colors[p]}"></i></span>
+        <strong>${s.ko}</strong>
+        <em>${s.badge.replace(/^Q[0-9–]+\s*·\s*/, '')}</em>
+        <span class="count">${count}문항${p === 5 ? ' · 답변집 51' : ''}</span>
+        <span class="part-bar"><i style="width:${Math.min(100, count / 14 * 100)}%"></i></span>
       </button>`;
     }).join('');
-  }
-
-  /* =====================================================================
-     PRACTICE LIST
-     ===================================================================== */
-  function renderPractice(part) {
-    state.practicePart = part;
-    const tabs = $('#partTabs');
-    tabs.innerHTML = [1, 2, 3, 4, 5].map((p) => {
-      const count = EXAM_SETS.reduce((n, s) => n + s.questions.filter((q) => q.part === p).length, 0) + (p === 5 ? EXTRA_OPINIONS.length : 0);
-      return `<button class="tab ${p === part ? 'is-on' : ''}" data-tab="${p}" role="tab" aria-selected="${p === part}"><span class="tab-full">Part ${p} ${PART_INFO[p].ko}</span><span class="tab-short">P${p}</span><b>${count}</b></button>`;
-    }).join('');
-
-    const rows = [];
-    EXAM_SETS.forEach((set) => {
-      set.questions.filter((q) => q.part === part).forEach((q) => {
-        rows.push({ q, set, extra: false });
-      });
-    });
-    if (part === 5) EXTRA_OPINIONS.forEach((q) => rows.push({ q, set: { id: 'extra', label: '보너스' }, extra: true }));
-
-    $('#practiceList').innerHTML =
-      `<p class="practice-intro">문항을 하나 고르면 실제와 같은 타이머로 바로 시작합니다. ${part === 4 ? 'Part 4는 표 읽기 45초부터 시작합니다.' : ''}</p>` +
-      rows.map(({ q, set }) => `
-        <article class="p-item">
-          <span class="p-badge">Q${q.n || ''}</span>
-          <div class="p-body">
-            <strong>${q.label}</strong>
-            <p>${(q.questionText || q.prompt || q.passage || '').slice(0, 92)}…</p>
-            <div class="p-meta">
-              <span class="tag-mini">${set.label}</span>
-              <span class="tag-mini">준비 ${q.prep}초</span>
-              <span class="tag-mini">답변 ${q.answer}초</span>
-            </div>
-          </div>
-          <button class="btn ghost sm" data-practice-set="${set.id}" data-practice-q="${q.n || q.id}">연습</button>
-        </article>`).join('');
-  }
-
-  function findQuestion(setId, qid) {
-    if (setId === 'extra') return EXTRA_OPINIONS.find((q) => q.id === qid || String(q.n) === String(qid));
-    const set = EXAM_SETS.find((s) => s.id === setId);
-    if (!set) return null;
-    return set.questions.find((q) => String(q.n) === String(qid)) || null;
   }
 
   /* =====================================================================
@@ -464,7 +1022,6 @@
   }
 
   function primerSpeech() {
-    // unlocks speech synthesis on iOS right after the user gesture
     if (!synth || !state.settings.sound) return;
     try {
       const u = new SpeechSynthesisUtterance('This is the TOEIC Speaking mock test.');
@@ -616,7 +1173,6 @@
     }
     const t = $('#timeLeft');
     if (t) t.textContent = mmss(leftSec);
-    // tick cues in the last 3 seconds of answer
     if (phase === 'answer' && state.settings.sound) {
       const whole = Math.ceil(leftSec);
       if (whole <= 3 && whole > 0 && session && session._lastTick !== whole) {
@@ -633,6 +1189,7 @@
       <div class="q-head">
         <span class="q-num">QUESTION ${q.n}</span>
         <span class="q-type">Part ${q.part} · ${PART_INFO[q.part].ko}</span>
+        ${q.date ? `<span class="date-chip on-exam" title="${esc(q.dateNote || '')}">(${esc(q.date)})</span>` : ''}
       </div>`;
 
     if (q.part === 1) {
@@ -667,8 +1224,6 @@
       </div>`;
     }
     stage.scrollTop = 0;
-    const replay = $('#btnReplay');
-    if (replay) replay.addEventListener('click', () => replayQuestion(q));
   }
 
   function audioCardHTML(q, opts) {
@@ -766,7 +1321,6 @@
     s.answerStart = 0;
     setMicLive(false);
 
-    // table reading first for Part 4
     if (q.part === 4 && !s.tableRead[q.tableId]) {
       s.tableRead[q.tableId] = true;
       return runTable(q);
@@ -808,10 +1362,8 @@
         ? [`Question ${q.n}. ${q.speak}`, `Question ${q.n} again. ${q.speak}`]
         : [`Question ${q.n}. ${q.speak}`];
       speakSequence(lines, advance);
-      // safety: never wait forever on speech
       setTimeout(advance, q.repeat && q.repeat > 1 ? 24000 : 13000);
     } else {
-      // no speech available: show the script so the question is not lost
       const reveal = $('#qReveal');
       if (reveal) reveal.hidden = false;
       setAudioState('prep', q);
@@ -897,14 +1449,6 @@
     $('#phaseLabel').textContent = '답변 완료';
     $('#timeSub').textContent = 'DONE';
 
-    if (s.mode === 'practice') {
-      setTimeout(() => {
-        if (!session) return;
-        finishExam();
-      }, 450);
-      return;
-    }
-
     const isLast = s.idx >= s.items.length - 1;
     showBetweenOverlay(q, isLast);
   }
@@ -972,14 +1516,13 @@
     $('#resultPill').textContent = multi ? snap.set.label : (snap.items[0] ? 'Q' + snap.items[0].n : '');
 
     const recorded = snap.items.filter((q) => snap.recordings[recordingKey(q)]).length;
-    const answered = snap.items.filter((q) => snap.answers[recordingKey(q)]).length;
     const totalSec = Object.values(snap.answers).reduce((a, b) => a + (b.seconds || 0), 0);
 
     $('#resultHero').innerHTML = `
       <div class="result-summary">
         <div>
           <h3>${multi ? snap.set.label + ' · ' + snap.set.title : snap.items[0].label}</h3>
-          <p>${multi ? '내 목소리로 남긴 답변과 모범답안을 문항별로 비교해 보세요. 반복해서 들으면 표현이 자연스럽게 익습니다.' : '녹음을 다시 듣고 모범답안의 구조와 표현을 확인하세요.'}</p>
+          <p>내 목소리로 남긴 답변과 모범답안을 문항별로 비교해 보세요. 반복해서 들으면 표현이 자연스럽게 익습니다.</p>
         </div>
         <div class="result-stats">
           <div><b>${snap.items.length}</b><span>문항</span></div>
@@ -1006,19 +1549,15 @@
 
     $('#resultList').innerHTML = body + `
       <div class="result-actions">
-        <button class="btn primary" id="retryBtn">${multi ? '같은 세트 다시 풀기' : '이 문항 다시 연습'}</button>
+        <button class="btn primary" id="retryBtn">같은 세트 다시 풀기</button>
+        <button class="btn ghost" id="bankBtn">문제은행에서 복습</button>
         <button class="btn ghost" id="homeBtn">홈으로</button>
       </div>`;
 
     $('#retryBtn').addEventListener('click', () => {
-      if (multi) {
-        startSession({ mode: 'exam', set: snap.set, items: snap.items });
-      } else {
-        const q = snap.items[0];
-        const set = EXAM_SETS.find((s) => s.id === q.setId) || { id: 'extra', label: '보너스' };
-        startSession({ mode: 'practice', set, items: [q] });
-      }
+      startSession({ mode: 'exam', set: snap.set, items: snap.items });
     });
+    $('#bankBtn').addEventListener('click', () => { openBank(5); });
     $('#homeBtn').addEventListener('click', () => showScreen('screen-home'));
 
     $$('.r-play-model').forEach((btn) => {
@@ -1044,6 +1583,7 @@
         <div class="r-head">
           <span class="r-num">Q${q.n}</span>
           <span class="r-label">${q.label}</span>
+          ${q.date ? `<span class="date-chip" title="${esc(q.dateNote || '')}">${esc(q.date)}</span>` : ''}
           <span class="r-set">${q.setLabel || ''}</span>
         </div>
         ${q.image ? `<div class="r-media"><img src="${q.image}" alt="" loading="lazy"><div class="r-question" style="flex:1"><b>QUESTION</b>${questionLine}</div></div>` : `<div class="r-question"><b>QUESTION</b>${questionLine}</div>`}
@@ -1065,11 +1605,28 @@
   }
 
   /* =====================================================================
+     NAVIGATION HELPERS
+     ===================================================================== */
+  function openBank(part) {
+    if (part) state.bankPart = Number(part);
+    state.bankQuery = '';
+    state.bankFilter = 'all';
+    renderBank();
+    showScreen('screen-bank');
+  }
+  function openPatterns(tab) {
+    if (tab) state.patternTab = tab;
+    renderPatterns();
+    showScreen('screen-patterns');
+  }
+
+  /* =====================================================================
      EVENTS
      ===================================================================== */
   function boot() {
     initTTS();
     renderHome();
+    renderBank();
 
     $('#heroStart').addEventListener('click', () => {
       const el = $('#sets');
@@ -1084,18 +1641,23 @@
         const target = document.querySelector(scrollBtn.dataset.scroll);
         if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
+
+      const goBtn = e.target.closest('[data-go]');
+      if (goBtn) {
+        if (goBtn.dataset.go === 'bank') openBank(goBtn.dataset.partGo || 5);
+        else if (goBtn.dataset.go === 'patterns') openPatterns();
+      }
+
       const setBtn = e.target.closest('[data-set]');
       if (setBtn) {
         const set = EXAM_SETS[Number(setBtn.dataset.set)];
         if (set) openSetIntro(set);
       }
+
       const partBtn = e.target.closest('[data-part]');
-      if (partBtn) {
-        renderPractice(Number(partBtn.dataset.part));
-        showScreen('screen-practice');
+      if (partBtn && !partBtn.closest('[data-bank-part]')) {
+        openBank(Number(partBtn.dataset.part));
       }
-      const tab = e.target.closest('[data-tab]');
-      if (tab) renderPractice(Number(tab.dataset.tab));
 
       const homeBtn = e.target.closest('[data-home]');
       if (homeBtn) {
@@ -1103,17 +1665,103 @@
         showScreen('screen-home');
       }
 
-      const prBtn = e.target.closest('[data-practice-set]');
-      if (prBtn) {
-        const q = findQuestion(prBtn.dataset.practiceSet, prBtn.dataset.practiceQ);
-        if (!q) return;
-        const setId = prBtn.dataset.practiceSet;
-        const set = setId === 'extra' ? { id: 'extra', label: '보너스', title: '보너스 주제' } : EXAM_SETS.find((s) => s.id === setId);
-        const item = Object.assign({}, q, { setId: set.id, setLabel: set.label });
-        ensureMic().then(() => {
-          primerSpeech();
-          startSession({ mode: 'practice', set, items: [item] });
+      const chip = e.target.closest('[data-bank-part]');
+      if (chip) { state.bankPart = Number(chip.dataset.bankPart); state.openItems = {}; renderBank(); }
+
+      const filter = e.target.closest('[data-filter]');
+      if (filter) { state.bankFilter = filter.dataset.filter; renderBank(); }
+
+      const addBtn = e.target.closest('[data-add-q]');
+      if (addBtn) openAddQuestion();
+
+      const fToggle = e.target.closest('[data-folder-toggle]');
+      if (fToggle) {
+        const k = fToggle.dataset.folderToggle;
+        state.openFolders[k] = !state.openFolders[k];
+        renderBank();
+      }
+
+      const iToggle = e.target.closest('[data-toggle]');
+      if (iToggle) {
+        const id = iToggle.dataset.toggle;
+        state.openItems[id] = !state.openItems[id];
+        if (state.openItems[id] && !BANK.seen[id]) { BANK.seen[id] = true; saveBank(); }
+        renderBank();
+      }
+
+      const sayBtn = e.target.closest('[data-say]');
+      if (sayBtn) { e.stopPropagation(); speakFromEl(sayBtn.dataset.say); }
+
+      const tplBtn = e.target.closest('[data-say-tpl]');
+      if (tplBtn) {
+        const key = tplBtn.dataset.sayTpl.split('-');
+        const p = Number(key[0]);
+        const i = Number(key[1]);
+        speak(PART_STRATEGY[p].template[i].replace(/___/g, 'your answer'), { rate: 0.95 });
+      }
+
+      const stateBtn = e.target.closest('[data-state]');
+      if (stateBtn) { e.stopPropagation(); setStatus(stateBtn.dataset.id, stateBtn.dataset.state); }
+
+      const delBtn = e.target.closest('[data-del]');
+      if (delBtn) {
+        const id = delBtn.dataset.del;
+        Object.keys(CUSTOM).forEach((p) => {
+          CUSTOM[p] = (CUSTOM[p] || []).filter((c) => c.id !== id);
         });
+        delete BANK.status[id];
+        saveCustom(); saveBank();
+        renderBank();
+        toast('내가 추가한 문제를 삭제했습니다.');
+      }
+
+      const ptab = e.target.closest('[data-ptab]');
+      if (ptab) { state.patternTab = ptab.dataset.ptab; renderPatterns(); }
+
+      const pg = e.target.closest('[data-pgroup-toggle]');
+      if (pg) {
+        const no = pg.dataset.pgroupToggle;
+        state.patternOpen[no] = state.patternOpen[no] === false;
+        renderPatterns();
+      }
+    });
+
+    $('#bankSearch').addEventListener('input', (e) => {
+      state.bankQuery = e.target.value;
+      clearTimeout(state._searchT);
+      state._searchT = setTimeout(() => { renderBank(); }, 200);
+    });
+
+    $('#bankRandom').addEventListener('click', () => {
+      const all = [];
+      foldersFor().forEach((f) => f.items.forEach((it) => all.push({ it, f })));
+      const pool = all.filter((x) => matches(x.it, state.bankQuery.trim()));
+      if (!pool.length) { toast('문제가 없습니다.'); return; }
+      const pick = pool[Math.floor(Math.random() * pool.length)];
+      state.openFolders[state.bankPart + ':' + pick.f.key] = true;
+      state.openItems[pick.it.id] = true;
+      if (!BANK.seen[pick.it.id]) { BANK.seen[pick.it.id] = true; saveBank(); }
+      renderBank();
+      const el = document.querySelector(`[data-item="${pick.it.id}"]`);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      toast('🎲 ' + pick.it.title);
+    });
+
+    $('#bankExpandAll').addEventListener('click', () => {
+      const folders = foldersFor();
+      const anyClosed = folders.some((f) => state.openFolders[state.bankPart + ':' + f.key] !== true);
+      folders.forEach((f) => { state.openFolders[state.bankPart + ':' + f.key] = anyClosed; });
+      if (anyClosed) folders.forEach((f) => f.items.forEach((it) => { state.openItems[it.id] = true; }));
+      renderBank();
+      $('#bankExpandAll').textContent = anyClosed ? '모두 접기' : '모두 펼치기';
+    });
+
+    document.addEventListener('input', (e) => {
+      if (e.target && e.target.id === 'patternSearch') {
+        state.patternQuery = e.target.value;
+        const val = state.patternQuery;
+        clearTimeout(state._psearchT);
+        state._psearchT = setTimeout(() => { renderPatterns(); }, 200);
       }
     });
 
@@ -1159,9 +1807,10 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
 
-  // small hook for automated verification of timings
   window.__toeic = {
     get session() { return session; },
-    setTimerScale(v) { window.__toeicTimerScale = v; }
+    setTimerScale(v) { window.__toeicTimerScale = v; },
+    renderBank, openBank, openPatterns,
+    get bankModel() { return bankModel; }
   };
 })();
