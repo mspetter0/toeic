@@ -23,6 +23,12 @@ ETS·YBM의 실제 기출 문항을 복제하지 않았습니다. 사진은 모�
 
 TOEIC is a registered trademark of ETS. 이 사이트는 ETS·YBM과 무관한 비공식 연습 도구입니다.
 
+## 배포
+
+- 사이트: https://mspetter0.github.io/toeic/
+- GitHub Pages 소스: `gh-pages` 브랜치(루트)
+- 수정 반영: `git push origin main` 후 `git push origin main:gh-pages`
+
 ## 로컬 실행
 
 ```bash
