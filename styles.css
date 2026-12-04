@@ -648,6 +648,7 @@ svg{display:block}
 .q-block{background:#fff;border:1px solid var(--line);border-radius:11px;padding:12px 14px}
 .qb-label{font-size:10px;font-weight:900;letter-spacing:.1em;color:var(--muted);margin-bottom:5px}
 .qb-en{font-size:14.5px;line-height:1.7;color:#111c2e;font-weight:600}
+.qb-label.sub{margin-top:9px;margin-bottom:3px;color:#94a3b8}
 .qb-ko{font-size:12.5px;line-height:1.7;color:var(--muted);margin-top:7px;padding-top:7px;border-top:1px dashed #e6ecf5}
 .q-options{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
 .q-options span{font-size:11.5px;font-weight:700;color:#475569;background:#f1f5f9;border:1px solid #e2e8f0;padding:4px 9px;border-radius:7px}
@@ -667,6 +668,7 @@ svg{display:block}
 .ans-en{font-size:13.8px;line-height:1.85;color:#132036;letter-spacing:-.005em}
 .ans-en .hl{color:var(--brand-deep);font-weight:800}
 .ans-ko{font-size:12.3px;line-height:1.8;color:#64748b;margin-top:8px;padding-top:8px;border-top:1px dashed #e6ecf5}
+.ans-ko-tag{display:inline-block;font-size:10px;font-weight:900;letter-spacing:.06em;color:#94a3b8;margin-right:6px}
 .key-block,.pattern-block{background:#f8fafc;border:1px solid var(--line);border-radius:11px;padding:11px 13px}
 .key-block h5,.pattern-block h5{font-size:11px;font-weight:900;letter-spacing:.08em;color:var(--muted);margin-bottom:7px}
 .key-block ul{display:flex;flex-direction:column;gap:5px}

@@ -452,43 +452,48 @@
     try { localStorage.setItem(KEY_CUSTOM, JSON.stringify(CUSTOM)); } catch (e) { /* ignore */ }
   }
 
+  /* Part 5 예상복원문제 — part5-recent.js 가 유일한 원본 */
+  function recentOpinions() { return window.RECENT_OPINIONS || []; }
+  function recentById(id) { return recentOpinions().find((r) => r.id === id) || null; }
+
   function examItem(q, set) {
+    const recent = q.part === 5 ? recentById(set.id + '-q' + q.n) : null;
     return {
       id: set.id + '-q' + q.n,
       part: q.part,
-      badge: 'Q' + q.n,
-      title: q.label.replace(/^의견 — /, ''),
-      type: q.part === 5 ? '찬반' : '',
-      question: q.prompt || q.questionText || '',
-      questionKo: q.questionKo || '',
+      badge: recent ? recent.badge : 'Q' + q.n,
+      title: (recent ? recent.title : q.label.replace(/^의견 — /, '')),
+      type: recent ? recent.type : '',
+      question: (recent ? recent.question : (q.prompt || q.questionText || '')),
+      questionKo: (recent ? recent.questionKo : (q.questionKo || '')),
       passage: q.passage || '',
       image: q.image || '',
       tableId: q.tableId || '',
       options: q.options || null,
-      answers: q.part === 5 ? [{ label: '모범답안', en: q.model, ko: '' }] : [{ label: '모범답안', en: q.model, ko: '' }],
-      keys: q.keys || [],
-      tip: q.tip || '',
+      answers: recent ? recent.answers : [{ label: '모범답안', en: q.model, ko: '' }],
+      keys: (recent && recent.keys && recent.keys.length) ? recent.keys : (q.keys || []),
+      tip: (recent && recent.tip) ? recent.tip : (q.tip || ''),
       setLabel: set.label,
       date: q.date || '',
       dateNote: q.dateNote || ''
     };
   }
 
-  function pdfItem(q, catKey, catName) {
+  function recentItem(r) {
     return {
-      id: q.id,
+      id: r.id,
       part: 5,
-      badge: catName,
-      title: q.title,
-      type: q.type,
-      question: q.question,
-      questionKo: q.questionKo,
-      answers: q.answers,
-      keys: [],
-      tip: '',
-      catKey,
-      date: '핵심 51제 · 출제일 미표기',
-      dateNote: '원본 답변집 PDF에 출제 날짜가 적혀 있지 않은 문항입니다'
+      badge: r.badge,
+      title: r.title,
+      type: r.type,
+      question: r.question,
+      questionKo: r.questionKo,
+      answers: r.answers,
+      keys: r.keys || [],
+      tip: r.tip || '',
+      date: r.date,
+      dateNote: r.dateNote,
+      recent: true
     };
   }
 
@@ -514,24 +519,17 @@
 
   function bankModel(part) {
     if (part === 5) {
-      const folders = PART5_BANK.map((c) => ({
-        key: c.key,
-        title: c.name,
-        note: c.questions.length + '문제',
-        items: c.questions.map((q) => pdfItem(q, c.key, c.name))
-      }));
-      const bonus = [];
-      EXAM_SETS.forEach((set) => set.questions.filter((q) => q.part === 5).forEach((q) => bonus.push(examItem(q, set))));
-      (window.EXTRA_OPINIONS || []).forEach((q) => bonus.push(examItem(q, { id: 'extra', label: '보너스' })));
-      if (bonus.length) folders.push({ key: 'bonus', title: '보너스 · 실전 Q11', note: bonus.length + '문제', items: bonus });
-      const mine = customItems(5);
-      const rest = [];
-      mine.forEach((it) => {
-        const target = folders.find((f) => f.key === it.catKey);
-        if (target) target.items.push(it);
-        else rest.push(it);
+      const folders = [];
+      const groups = [
+        { key: 'recent', title: '최신 기출 예상복원 · 실전 Q11', match: (r) => r.group === 'set' },
+        { key: 'bonus', title: '예상복원 보너스 주제', match: (r) => r.group !== 'set' }
+      ];
+      groups.forEach((g) => {
+        const items = recentOpinions().filter(g.match).map(recentItem);
+        if (items.length) folders.push({ key: g.key, title: g.title, note: items.length + '문제', items });
       });
-      if (rest.length) folders.push({ key: 'mine', title: '내가 추가한 문제', note: rest.length + '문제', items: rest });
+      const mine = customItems(5);
+      if (mine.length) folders.push({ key: 'mine', title: '내가 추가한 문제', note: mine.length + '문제', items: mine });
       return folders;
     }
     const folders = EXAM_SETS.map((set) => ({
@@ -561,7 +559,7 @@
 
   function strategyHTML(part) {
     const s = PART_STRATEGY[part];
-    const extra = part === 5 ? `<span class="badge-soft">답변집 51 + 보너스 ${bankCount(5) - 51}</span>` : '';
+    const extra = part === 5 ? `<span class="badge-soft">예상복원 ${bankCount(5)}문항 · 양쪽 답변+해석</span>` : '';
     return `
       <div class="bpc-head">
         <div class="bpc-title">
@@ -611,11 +609,11 @@
     return `
       <div class="ans-block">
         <div class="ans-head">
-          <span class="ans-chip ${labelClass}">${esc(a.label)}</span>
+          <span class="ans-chip ${labelClass}">${item.part === 5 ? '답변 - ' : ''}${esc(a.label)}</span>
           <button class="mini-say" data-say="${sayId}" aria-label="${esc(a.label)} 답변 듣기">🔊 듣기</button>
         </div>
         <p class="ans-en" id="${sayId}">${highlightEn(a.en)}</p>
-        ${a.ko ? `<p class="ans-ko">${esc(a.ko)}</p>` : ''}
+        ${a.ko ? `<p class="ans-ko">${item.part === 5 ? '<b class="ans-ko-tag">답변 해석</b>' : ''}${esc(a.ko)}</p>` : ''}
       </div>`;
   }
 
@@ -665,9 +663,9 @@
       blocks.push(`<div class="q-block"><div class="qb-label">QUESTION</div><p class="qb-en">${esc(item.question)}</p>
         ${item.questionKo ? `<p class="qb-ko">${esc(item.questionKo)}</p>` : ''}</div>`);
     } else {
-      blocks.push(`<div class="q-block opinion"><div class="qb-label">QUESTION · ${esc(item.type || '의견')}</div>
+      blocks.push(`<div class="q-block opinion"><div class="qb-label">문제 · QUESTION${item.part === 5 && item.type ? ' · ' + esc(item.type) : ''}</div>
         <p class="qb-en">${esc(item.question)}</p>
-        ${item.questionKo ? `<p class="qb-ko">${esc(item.questionKo)}</p>` : ''}</div>`);
+        ${item.questionKo ? `${item.part === 5 ? '<div class="qb-label sub">문제 해석</div>' : ''}<p class="qb-ko">${esc(item.questionKo)}</p>` : ''}</div>`);
     }
 
     blocks.push(`<div class="ans-list">${(item.answers || []).map((a, i) => answerBlock(item, a, i)).join('')}</div>`);
@@ -763,21 +761,9 @@
     $('#bankEmpty').hidden = visible > 0;
     let coreKnown = known;
     let coreTotal = total;
-    let bonusKnown = 0;
     if (state.bankPart === 5) {
-      coreTotal = 51;
-      coreKnown = 0;
-      let bonusTotal = 0;
-      folders.forEach((f) => {
-        if (f.key === 'bonus' || f.key === 'mine') {
-          bonusTotal += f.items.length;
-          bonusKnown += f.items.filter((it) => statusOf(it.id) === 'known').length;
-        } else {
-          coreKnown += f.items.filter((it) => statusOf(it.id) === 'known').length;
-        }
-      });
       $('#bankProgress').innerHTML = `<span>외운 문제 <b>${coreKnown}</b>/${coreTotal}</span>` +
-        `<span class="bp-bonus">보너스 <b>${bonusKnown}</b>/${bonusTotal}</span>` +
+        `<span class="bp-bonus">예상복원 <b>${bankCount(5)}</b>문항</span>` +
         `<span class="bp-hard">🤯 <b>${hard}</b></span>`;
     } else {
       $('#bankProgress').innerHTML = `<span>외운 문제 <b>${coreKnown}</b>/${coreTotal}</span>` +
@@ -808,16 +794,12 @@
   function openAddQuestion() {
     const part = state.bankPart;
     const s = PART_STRATEGY[part];
-    const catOptions = part === 5
-      ? PART5_BANK.map((c) => `<option value="${c.key}">${c.name}</option>`).join('')
-      : '<option value="">-</option>';
     openOverlay(`
       <span class="ov-kicker">Part ${part} · ${s.ko}</span>
       <h3>문제 추가</h3>
       <p class="ov-sub">내가 만든 문제와 답안을 저장합니다. 이 브라우저(localStorage)에만 보관되고, 목록에 바로 나타납니다.</p>
       <div class="add-form">
         <label><span>주제 / 제목</span><input id="fTitle" type="text" placeholder="예: 가사분담"></label>
-        ${part === 5 ? `<label><span>주제 폴더</span><select id="fCat">${catOptions}</select></label>` : ''}
         <label><span>질문 (영어)</span><textarea id="fQ" rows="3" placeholder="Do you agree or disagree with the following statement? ..."></textarea></label>
         <label><span>질문 해석 (선택)</span><textarea id="fQKo" rows="2" placeholder="다음 의견에 동의하나요? ..."></textarea></label>
         <div class="add-answer">
@@ -850,7 +832,7 @@
         id: 'my-' + Date.now().toString(36),
         title, question,
         questionKo: ($('#fQKo').value || '').trim(),
-        catKey: part === 5 ? ($('#fCat') ? $('#fCat').value : 'edu') : '',
+        catKey: '',
         type: part === 5 ? '찬반' : '',
         answers,
         added: new Date().toISOString()
@@ -858,7 +840,7 @@
       CUSTOM[part] = CUSTOM[part] || [];
       CUSTOM[part].push(item);
       saveCustom();
-      if (part === 5) state.openFolders['5:' + (item.catKey || 'edu')] = true;
+      if (part === 5) state.openFolders['5:mine'] = true;
       state.openItems[item.id] = true;
       closeOverlay();
       renderBank();
@@ -959,7 +941,7 @@
         <span class="part-no">PART ${p}</span>
         <strong>${s.ko}</strong>
         <em>${s.badge.replace(/^Q[0-9–]+\s*·\s*/, '')}</em>
-        <span class="count">${count}문항${p === 5 ? ' · 답변집 51' : ''}</span>
+        <span class="count">${count}문항${p === 5 ? ' · 예상복원' : ''}</span>
         <span class="part-bar"><i style="width:${Math.min(100, count / 14 * 100)}%"></i></span>
       </button>`;
     }).join('');
@@ -1568,11 +1550,27 @@
         const q = snap.items.find((x) => recordingKey(x) === id);
         if (!q) return;
         stopSpeech();
-        const text = q.part === 1 ? q.passage : q.model;
+        const text = q.part === 1 ? q.passage : modelAnswerText(q);
         speak(text, { rate: 0.98 });
         toast('모범답안을 읽어 드립니다.');
       });
     });
+  }
+
+  function recentForQ(q) {
+    return (q && q.part === 5 && q.setId) ? recentById(q.setId + '-q' + q.n) : null;
+  }
+
+  function modelAnswerText(q) {
+    if (q.part !== 5) return q.model;
+    const r = recentForQ(q);
+    return r ? r.answers[0].en : q.model;
+  }
+
+  function modelAnswerKo(q) {
+    if (q.part !== 5) return '';
+    const r = recentForQ(q);
+    return r ? r.answers[0].ko : '';
   }
 
   function resultCard(q, snap) {
@@ -1595,13 +1593,14 @@
         ${q.part === 4 && q.tableId ? `<details><summary style="font-size:12.5px;color:#64748b;cursor:pointer">표 다시 보기</summary>${tableHTML(window.TABLES[q.tableId])}</details>` : ''}
         <div class="r-block">
           <h4>${q.part === 1 ? '낭독 지문' : '모범 답안'}</h4>
-          <div class="r-model">${q.part === 1 ? q.passage : q.model}</div>
+          <div class="r-model">${q.part === 1 ? q.passage : modelAnswerText(q)}</div>
+          ${q.part === 5 && modelAnswerKo(q) ? `<p class="qb-ko">${esc(modelAnswerKo(q))}</p>` : ''}
         </div>
         <div class="r-block">
           <h4>핵심 표현 · 포인트</h4>
-          <ul class="r-keys">${(q.keys || []).map((k) => `<li>${k}</li>`).join('')}</ul>
+          <ul class="r-keys">${((recentForQ(q) || {}).keys || q.keys || []).map((k) => `<li>${k}</li>`).join('')}</ul>
         </div>
-        <div class="r-tip"><b>전략</b> · ${q.tip || ''}</div>
+        <div class="r-tip"><b>전략</b> · ${(recentForQ(q) || {}).tip || q.tip || ''}</div>
         ${synth ? `<div><button class="btn ghost sm r-play-model" data-model-for="${key}">🔊 모범답안 듣기</button></div>` : ''}
       </article>`;
   }
