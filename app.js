@@ -460,7 +460,7 @@
       title: q.label.replace(/^의견 — /, ''),
       type: q.part === 5 ? '찬반' : '',
       question: q.prompt || q.questionText || '',
-      questionKo: '',
+      questionKo: q.questionKo || '',
       passage: q.passage || '',
       image: q.image || '',
       tableId: q.tableId || '',
@@ -658,10 +658,12 @@
       blocks.push(`<div class="q-photo"><img src="${esc(item.image)}" alt="${esc(item.title)}" loading="lazy"></div>`);
     } else if (item.part === 3) {
       blocks.push(`<div class="q-block"><div class="qb-label">QUESTION</div><p class="qb-en">${esc(item.question)}</p>
+        ${item.questionKo ? `<p class="qb-ko">${esc(item.questionKo)}</p>` : ''}
         ${item.options ? `<div class="q-options">${item.options.map((o) => `<span>${esc(o)}</span>`).join('')}</div>` : ''}</div>`);
     } else if (item.part === 4) {
       if (window.TABLES[item.tableId]) blocks.push(tableHTML(window.TABLES[item.tableId]));
-      blocks.push(`<div class="q-block"><div class="qb-label">QUESTION</div><p class="qb-en">${esc(item.question)}</p></div>`);
+      blocks.push(`<div class="q-block"><div class="qb-label">QUESTION</div><p class="qb-en">${esc(item.question)}</p>
+        ${item.questionKo ? `<p class="qb-ko">${esc(item.questionKo)}</p>` : ''}</div>`);
     } else {
       blocks.push(`<div class="q-block opinion"><div class="qb-label">QUESTION · ${esc(item.type || '의견')}</div>
         <p class="qb-en">${esc(item.question)}</p>
