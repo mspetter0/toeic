@@ -14,7 +14,9 @@ import sys
 from pathlib import Path
 
 SRC = Path(__file__).resolve().parent.parent
-FILES = ['data.js', 'bank-data.js', 'part5-recent.js', 'app.js']
+# data files are JSON-like (no regex literals); app.js is scanned only for the
+# PART_STRATEGY templates, its other spoken lines are built below.
+DATA_FILES = ['data.js', 'bank-data.js', 'part5-recent.js']
 
 ESCAPES = {'n': '\n', 't': '\t', 'r': '\r', 'b': '\b', 'f': '\f', 'v': '\v', '0': '\0'}
 
@@ -121,13 +123,21 @@ def main():
     args = ap.parse_args()
 
     texts = {}
-    for name in FILES:
+    for name in DATA_FILES:
         src = (SRC / name).read_text(encoding='utf-8')
         for q, val in string_literals(src):
             if q == '`':
                 continue
             if looks_speakable(val):
                 texts.setdefault(val, set()).add(name)
+
+    # 답변 템플릿(app.js PART_STRATEGY)은 앱에서 'your answer' 로 치환해 읽어 준다
+    app = (SRC / 'app.js').read_text(encoding='utf-8')
+    for block in re.finditer(r'template:\s*\[(.*?)\]', app, re.S):
+        for _q, val in string_literals(block.group(1)):
+            for form in (val, val.replace('___', 'your answer')):
+                if looks_speakable(form):
+                    texts.setdefault(form, set()).add('app.js:tpl')
 
     # exam flow builds these around the question text
     data = (SRC / 'data.js').read_text(encoding='utf-8')
