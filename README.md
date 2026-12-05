@@ -28,7 +28,19 @@ GitHub Pages에서 바로 실행됩니다: **https://mspetter0.github.io/toeic/*
 - **문장 패턴 모음** — `토익스피킹 핵심 문장 패턴별 모음` 19쪽 전체
   - 8개 패턴 그룹 · 245개 예문 + 한글 해석 · 문장별 TTS 듣기 · 검색
   - **주제별 공략** 탭: Part 1–5 공략 포인트와 답변 템플릿
-- **TTS** (Web Speech API, en-US) · **답변 시작 비프음** (Web Audio API) · **마이크 녹음** (MediaRecorder)
+- **듣기 = 미리 녹음한 원어민 MP3** (edge-tts `en-US-AriaNeural`, `audio/*.mp3` + `audio/manifest.js`)
+  - 아이폰 Safari·카톡/인스타 인앱 브라우저에서도 소리 남 (Web Speech API 는 폴백)
+  - 모든 듣기 버튼(지문·질문·답변·모범답안·패턴)에서 재생, 재생 중 **⏹ 정지** 버튼/토글로 즉시 정지 + 처음으로 되감기
+- **답변 시작 비프음** (Web Audio API) · **마이크 녹음** (MediaRecorder)
+
+## 듣기 음성 다시 만들기
+
+```bash
+python3 tools/extract_texts.py --out .build/texts.json   # 앱이 읽는 영어 문장 수집
+python3 tools/gen_audio.py                               # audio/*.mp3 + manifest.js 생성
+```
+
+문장을 추가·수정했다면 위 두 줄만 다시 돌리면 됩니다(이미 만든 파일은 건너뜁니다).
 
 ## 저작권
 

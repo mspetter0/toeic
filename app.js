@@ -65,8 +65,33 @@
   }
 
   /* =====================================================================
-     TTS
+     AUDIO — 실제 MP3 우선 재생 (아이폰 Safari · 인앱 웹뷰에서도 소리 남)
+       · 모든 문장은 tools/gen_audio.py 가 미리 만든 audio/<hash>.mp3 로 재생
+       · 파일이 없는 문장만 Web Speech API 로 폴백
      ===================================================================== */
+  const MANIFEST = window.AUDIO_MANIFEST || {};
+  const MANIFEST_COUNT = Object.keys(MANIFEST).length;
+  const TEXT_ENCODER = typeof TextEncoder === 'function' ? new TextEncoder() : null;
+
+  /* FNV-1a 32bit — tools/gen_audio.py 의 fnv1a() 와 같은 값이 나와야 한다 */
+  function audioKey(text) {
+    let h = 0x811c9dc5;
+    if (TEXT_ENCODER) {
+      const bytes = TEXT_ENCODER.encode(text);
+      for (let i = 0; i < bytes.length; i++) { h ^= bytes[i]; h = Math.imul(h, 0x01000193) >>> 0; }
+    } else {
+      for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i) & 0xff; h = Math.imul(h, 0x01000193) >>> 0; }
+    }
+    return ('00000000' + h.toString(16)).slice(-8);
+  }
+
+  function audioSrcFor(text) {
+    if (!text) return '';
+    const key = audioKey(String(text));
+    return Object.prototype.hasOwnProperty.call(MANIFEST, key) ? 'audio/' + key + '.mp3' : '';
+  }
+  const hasMp3 = (text) => !!audioSrcFor(text);
+
   const synth = window.speechSynthesis || null;
 
   function pickVoice() {
@@ -88,41 +113,300 @@
     setTimeout(pickVoice, 700);
     setTimeout(pickVoice, 1600);
   }
-  const ttsOk = () => !!(synth && state.settings.sound && state.tts.ok);
-
-  function stopSpeech() {
-    try { synth && synth.cancel(); } catch (e) { /* ignore */ }
+  const ttsOk = () => !!(synth && state.tts.ok);
+  const audioCapable = () => MANIFEST_COUNT > 0 || !!(synth && state.tts.ok);
+  function canSpeak(text) {
+    if (!state.settings.sound) return false;
+    return hasMp3(text) || !!(synth && state.tts.ok);
   }
 
-  function speak(text, opts = {}) {
-    if (!text) { opts.onend && setTimeout(opts.onend, 0); return; }
-    if (!synth || !state.settings.sound) { opts.onend && setTimeout(opts.onend, 0); return; }
-    if (!state.tts.ok) { opts.onend && setTimeout(opts.onend, 0); return; }
+  /* --- player state ---------------------------------------------------- */
+  const AUDIO = {
+    el: null, token: 0, steps: [], timer: 0, current: '',
+    ended: null, error: null, done: null, unlocked: false, cache: {}
+  };
+
+  /* 아이폰 무음 모드에서도 미디어 재생으로 동작시키기 (Safari 16.4+) */
+  function audioSessionPlayback() {
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* ignore */ }
+  }
+
+  /* 무음 WAV — 첫 터치에서 <audio> 를 열어 두기 위한 잠금 해제용 */
+  function silentWavURI() {
+    const rate = 8000;
+    const n = 400;
+    const buf = new ArrayBuffer(44 + n);
+    const v = new DataView(buf);
+    const str = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+    str(0, 'RIFF'); v.setUint32(4, 36 + n, true); str(8, 'WAVE'); str(12, 'fmt ');
+    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, rate, true); v.setUint32(28, rate, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true);
+    str(36, 'data'); v.setUint32(40, n, true);
+    for (let i = 0; i < n; i++) v.setUint8(44 + i, 128);
+    let bin = '';
+    const u8 = new Uint8Array(buf);
+    for (let i = 0; i < u8.length; i++) bin += String.fromCharCode(u8[i]);
+    return 'data:audio/wav;base64,' + btoa(bin);
+  }
+
+  function audioEl() {
+    if (AUDIO.el) return AUDIO.el;
+    let el = document.getElementById('ttsAudio');
+    if (!el) {
+      el = document.createElement('audio');
+      el.id = 'ttsAudio';
+      el.setAttribute('playsinline', '');
+      el.setAttribute('webkit-playsinline', '');
+      el.preload = 'auto';
+      document.body.appendChild(el);
+    }
+    el.addEventListener('ended', () => { const f = AUDIO.ended; if (f) f(); });
+    el.addEventListener('error', () => { const f = AUDIO.error; if (f) f(); });
+    AUDIO.el = el;
+    return el;
+  }
+
+  function unlockAudio() {
+    if (AUDIO.unlocked) return;
+    AUDIO.unlocked = true;
+    audioSessionPlayback();
+    const el = audioEl();
+    if (AUDIO.current) return;
+    try {
+      el.src = silentWavURI();
+      el.muted = true;
+      const p = el.play();
+      if (p && typeof p.catch === 'function') p.catch(() => {});
+      setTimeout(() => {
+        try { if (!AUDIO.current) { el.pause(); el.currentTime = 0; } } catch (e) { /* ignore */ }
+        el.muted = false;
+      }, 60);
+    } catch (e) { /* ignore */ }
+  }
+
+  function prefetchAudio(text) {
+    const src = audioSrcFor(text);
+    if (!src || AUDIO.cache[src]) return;
+    try {
+      const a = new Audio();
+      a.preload = 'auto';
+      a.src = src;
+      AUDIO.cache[src] = a;
+      const keys = Object.keys(AUDIO.cache);
+      if (keys.length > 24) delete AUDIO.cache[keys[0]];
+    } catch (e) { /* ignore */ }
+  }
+
+  /* --- 정지 ------------------------------------------------------------ */
+  function stopSpeech() {
+    AUDIO.token++;
+    AUDIO.steps = [];
+    clearTimeout(AUDIO.timer);
+    AUDIO.timer = 0;
+    AUDIO.done = null;
+    AUDIO.ended = null;
+    AUDIO.error = null;
+    AUDIO.current = '';
+    if (AUDIO.el) {
+      try { AUDIO.el.pause(); } catch (e) { /* ignore */ }
+      try { AUDIO.el.currentTime = 0; } catch (e) { /* ignore */ }
+    }
+    try { synth && synth.cancel(); } catch (e) { /* ignore */ }
+    clearMarkers();
+    hideStopBar();
+  }
+
+  /* --- 재생 큐 --------------------------------------------------------- */
+  function playSteps(steps, done) {
+    stopSpeech();
+    const my = ++AUDIO.token;
+    AUDIO.steps = (steps || []).slice();
+    AUDIO.done = done || null;
+    stepNext(my);
+  }
+
+  function stepNext(my) {
+    if (my !== AUDIO.token) return;
+    const step = AUDIO.steps.shift();
+    if (!step) return finishSteps(my);
+    playOne(step, my, () => {
+      if (my !== AUDIO.token) return;
+      if (step.gap) AUDIO.timer = setTimeout(() => stepNext(my), step.gap);
+      else stepNext(my);
+    });
+  }
+
+  function finishSteps(my) {
+    if (my !== AUDIO.token) return;
+    const done = AUDIO.done;
+    AUDIO.done = null;
+    AUDIO.current = '';
+    AUDIO.ended = null;
+    AUDIO.error = null;
+    clearMarkers();
+    hideStopBar();
+    if (done) setTimeout(done, 0);
+  }
+
+  function playOne(step, my, onDone) {
+    if (my !== AUDIO.token) return;
+    const text = String(step.text || '');
+    if (!text) return onDone();
+    AUDIO.current = text;
+    markPlaying(text);
+    showStopBar();
+    audioSessionPlayback();
+
+    const src = audioSrcFor(text);
+    if (src) {
+      const el = audioEl();
+      AUDIO.ended = () => { if (my !== AUDIO.token) return; AUDIO.ended = null; AUDIO.error = null; onDone(); };
+      AUDIO.error = () => { if (my !== AUDIO.token) return; AUDIO.ended = null; AUDIO.error = null; synthPlay(text, step.opts || {}, my, onDone); };
+      try { el.pause(); } catch (e) { /* ignore */ }
+      el.src = src;
+      try { el.currentTime = 0; } catch (e) { /* ignore */ }
+      let p = null;
+      try { p = el.play(); } catch (e) { p = null; }
+      if (p && typeof p.catch === 'function') {
+        p.catch(() => { const f = AUDIO.error; if (f) f(); });
+      }
+      return;
+    }
+    synthPlay(text, step.opts || {}, my, onDone);
+  }
+
+  /* MP3 가 없는 문장(사용자가 직접 추가한 문제 등)만 쓰는 폴백 */
+  function synthPlay(text, opts, my, onDone) {
+    if (!synth || !state.tts.ok) return onDone();
+    let finished = false;
+    let guard = 0;
+    const done = () => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(guard);
+      if (my !== AUDIO.token) return;
+      onDone();
+    };
     const u = new SpeechSynthesisUtterance(text);
     u.lang = 'en-US';
     u.rate = opts.rate || 0.96;
     u.pitch = 1;
     if (state.tts.voice) u.voice = state.tts.voice;
-    let finished = false;
-    const done = () => { if (finished) return; finished = true; clearTimeout(guard); opts.onend && opts.onend(); };
     u.onend = done;
     u.onerror = done;
-    const budget = opts.timeoutMs || Math.max(2200, text.length * 95);
-    const guard = setTimeout(done, budget);
+    guard = setTimeout(done, opts.timeoutMs || Math.max(2600, text.length * 95));
     try { synth.speak(u); } catch (e) { done(); }
   }
 
+  /* --- 기존 호출부와 호환되는 speak API -------------------------------- */
+  function speak(text, opts = {}) {
+    if (!text) { opts.onend && setTimeout(opts.onend, 0); return; }
+    if (!state.settings.sound || (!hasMp3(text) && !ttsOk())) { opts.onend && setTimeout(opts.onend, 0); return; }
+    playSteps([{ text, gap: 0, opts }], opts.onend || null);
+  }
+
   function speakSequence(lines, onend) {
-    if (!lines.length) { onend && onend(); return; }
-    const [head, ...rest] = lines;
-    speak(head, { onend: () => setTimeout(() => speakSequence(rest, onend), 650) });
+    const arr = (lines || []).filter(Boolean).map(String);
+    if (!arr.length) { onend && onend(); return; }
+    if (!state.settings.sound) { onend && setTimeout(onend, 0); return; }
+    if (!hasMp3(arr[0]) && !ttsOk()) { onend && setTimeout(onend, 0); return; }
+    playSteps(arr.map((t, i) => ({ text: t, gap: i < arr.length - 1 ? 650 : 0 })), onend || null);
+  }
+
+  function sayTextFor(btn) {
+    if (!btn) return '';
+    if (btn.dataset.say) {
+      const el = document.getElementById(btn.dataset.say);
+      return el ? (el.textContent || '') : '';
+    }
+    if (btn.dataset.sayTpl) {
+      const parts = btn.dataset.sayTpl.split('-');
+      const tpl = (PART_STRATEGY[Number(parts[0])] || {}).template || [];
+      const t = tpl[Number(parts[1])];
+      return t ? t.replace(/___/g, 'your answer') : '';
+    }
+    return '';
   }
 
   function speakFromEl(id) {
     const el = document.getElementById(id);
     if (!el) return;
-    stopSpeech();
+    if (!state.settings.sound) enableSound(true);
     speak(el.textContent || '', { rate: 0.95 });
+  }
+
+  /* --- 재생 중 표시 · 정지 버튼 --------------------------------------- */
+  function setBtnPlaying(btn, on) {
+    if (!btn) return;
+    if (on) {
+      if (btn.dataset.label0 === undefined) {
+        btn.dataset.label0 = btn.innerHTML;
+        btn.dataset.aria0 = btn.getAttribute('aria-label') || '';
+      }
+      btn.classList.add('is-playing');
+      btn.innerHTML = '⏹ 정지';
+      btn.setAttribute('aria-label', '듣기 정지');
+    } else {
+      btn.classList.remove('is-playing');
+      if (btn.dataset.label0 !== undefined) {
+        btn.innerHTML = btn.dataset.label0;
+        if (btn.dataset.aria0) btn.setAttribute('aria-label', btn.dataset.aria0);
+        delete btn.dataset.label0;
+        delete btn.dataset.aria0;
+      }
+    }
+  }
+
+  function clearMarkers() {
+    const playing = document.querySelectorAll('.is-playing');
+    for (let i = 0; i < playing.length; i++) setBtnPlaying(playing[i], false);
+  }
+
+  function markPlaying(text) {
+    clearMarkers();
+    if (!text) return;
+    const btns = document.querySelectorAll('[data-say],[data-say-tpl]');
+    btns.forEach((b) => { if (sayTextFor(b) === text) setBtnPlaying(b, true); });
+    const rep = $('#btnReplay');
+    const q = session ? current() : null;
+    if (rep && q) {
+      const spoke = q.speak || q.questionText || q.prompt || '';
+      if (spoke && text.indexOf(spoke) >= 0) setBtnPlaying(rep, true);
+    }
+  }
+
+  function showStopBar() { const b = $('#stopBar'); if (b) b.hidden = false; }
+  function hideStopBar() { const b = $('#stopBar'); if (b) b.hidden = true; }
+
+  function syncSoundBtns() {
+    const on = !!state.settings.sound;
+    document.querySelectorAll('[data-sound-toggle],#btnSound').forEach((b) => {
+      b.classList.toggle('muted', !on);
+      b.setAttribute('aria-pressed', String(on));
+      b.setAttribute('title', on ? '음성 켜짐 · 눌러서 끄기' : '음성 꺼짐 · 눌러서 켜기');
+    });
+  }
+
+  function enableSound(quiet) {
+    state.settings.sound = true;
+    saveSettings();
+    syncSoundBtns();
+    pickVoice();
+    if (!quiet) toast('음성 안내를 켰습니다.');
+  }
+
+  function toggleSound() {
+    if (state.settings.sound) {
+      state.settings.sound = false;
+      saveSettings();
+      syncSoundBtns();
+      stopSpeech();
+      toast('음성 안내를 껐습니다.');
+      return;
+    }
+    enableSound(true);
+    toast('음성 안내를 켰습니다.');
+    if (!audioCapable()) toast('이 브라우저에서는 음성을 재생할 수 없습니다.', 3600);
   }
 
   /* =====================================================================
@@ -651,20 +935,20 @@
     const blocks = [];
     if (item.date) blocks.push(`<div class="src-date" title="${esc(item.dateNote || '')}">(${esc(item.date)})</div>`);
     if (item.part === 1) {
-      blocks.push(`<div class="q-block"><div class="qb-label">READ ALOUD · 지문</div><p class="qb-en" id="pass-${item.id}">${esc(item.passage)}</p></div>`);
+      blocks.push(`<div class="q-block"><div class="qb-label">READ ALOUD · 지문 <button class="mini-say" data-say="pass-${item.id}" aria-label="지문 듣기">🔊 지문 듣기</button></div><p class="qb-en" id="pass-${item.id}">${esc(item.passage)}</p></div>`);
     } else if (item.part === 2) {
       blocks.push(`<div class="q-photo"><img src="${esc(item.image)}" alt="${esc(item.title)}" loading="lazy"></div>`);
     } else if (item.part === 3) {
-      blocks.push(`<div class="q-block"><div class="qb-label">QUESTION</div><p class="qb-en">${esc(item.question)}</p>
+      blocks.push(`<div class="q-block"><div class="qb-label">QUESTION <button class="mini-say" data-say="q-${item.id}" aria-label="질문 듣기">🔊 질문 듣기</button></div><p class="qb-en" id="q-${item.id}">${esc(item.question)}</p>
         ${item.questionKo ? `<p class="qb-ko">${esc(item.questionKo)}</p>` : ''}
         ${item.options ? `<div class="q-options">${item.options.map((o) => `<span>${esc(o)}</span>`).join('')}</div>` : ''}</div>`);
     } else if (item.part === 4) {
       if (window.TABLES[item.tableId]) blocks.push(tableHTML(window.TABLES[item.tableId]));
-      blocks.push(`<div class="q-block"><div class="qb-label">QUESTION</div><p class="qb-en">${esc(item.question)}</p>
+      blocks.push(`<div class="q-block"><div class="qb-label">QUESTION <button class="mini-say" data-say="q-${item.id}" aria-label="질문 듣기">🔊 질문 듣기</button></div><p class="qb-en" id="q-${item.id}">${esc(item.question)}</p>
         ${item.questionKo ? `<p class="qb-ko">${esc(item.questionKo)}</p>` : ''}</div>`);
     } else {
-      blocks.push(`<div class="q-block opinion"><div class="qb-label">문제 · QUESTION${item.part === 5 && item.type ? ' · ' + esc(item.type) : ''}</div>
-        <p class="qb-en">${esc(item.question)}</p>
+      blocks.push(`<div class="q-block opinion"><div class="qb-label">문제 · QUESTION${item.part === 5 && item.type ? ' · ' + esc(item.type) : ''} <button class="mini-say" data-say="q-${item.id}" aria-label="문제 듣기">🔊 문제 듣기</button></div>
+        <p class="qb-en" id="q-${item.id}">${esc(item.question)}</p>
         ${item.questionKo ? `${item.part === 5 ? '<div class="qb-label sub">문제 해석</div>' : ''}<p class="qb-ko">${esc(item.questionKo)}</p>` : ''}</div>`);
     }
 
@@ -1006,14 +1290,8 @@
   }
 
   function primerSpeech() {
-    if (!synth || !state.settings.sound) return;
-    try {
-      const u = new SpeechSynthesisUtterance('This is the TOEIC Speaking mock test.');
-      u.lang = 'en-US';
-      u.volume = 1;
-      if (state.tts.voice) u.voice = state.tts.voice;
-      synth.speak(u);
-    } catch (e) { /* ignore */ }
+    unlockAudio();
+    speak('This is the TOEIC Speaking mock test.');
   }
 
   function confirmExit() {
@@ -1212,7 +1490,7 @@
 
   function audioCardHTML(q, opts) {
     opts = opts || {};
-    const revealVisible = !state.settings.hideQuestions || !state.tts.ok;
+    const revealVisible = !state.settings.hideQuestions || !audioCapable();
     return `
       <div class="card-surface audio-card${opts.compact ? ' compact' : ''}" id="audioCard"${opts.hidden ? ' hidden' : ''}>
         <div class="speaker-anim"><div class="core">
@@ -1275,14 +1553,15 @@
     }
     const reveal = $('#qReveal');
     if (reveal && kind !== 'listen') {
-      if (!state.settings.hideQuestions || !state.tts.ok) reveal.hidden = false;
+      if (!state.settings.hideQuestions || !audioCapable()) reveal.hidden = false;
     }
   }
 
   function replayQuestion(q) {
-    if (!synth) return;
+    if (!state.settings.sound) enableSound(true);
+    const line = q.part >= 3 && q.speak ? `Question ${q.n}. ${q.speak}` : (q.speak || q.questionText || q.prompt);
     stopSpeech();
-    speakSequence([q.speak || q.questionText || q.prompt], null);
+    speakSequence([line], null);
     const card = $('#audioCard');
     if (card) {
       card.classList.add('is-speaking');
@@ -1309,6 +1588,9 @@
       s.tableRead[q.tableId] = true;
       return runTable(q);
     }
+    if (q.speak && q.part >= 3) prefetchAudio(`Question ${q.n}. ${q.speak}`);
+    if (q.part === 1 && q.passage) prefetchAudio(q.passage);
+    if (q.part === 5 && q.prompt) prefetchAudio(q.prompt);
     if (q.part === 3 || q.part === 4) return runListen(q);
     return runPrep(q);
   }
@@ -1341,10 +1623,10 @@
       runPrep(q);
     };
 
-    if (ttsOk()) {
-      const lines = q.repeat && q.repeat > 1
-        ? [`Question ${q.n}. ${q.speak}`, `Question ${q.n} again. ${q.speak}`]
-        : [`Question ${q.n}. ${q.speak}`];
+    const lines = q.repeat && q.repeat > 1
+      ? [`Question ${q.n}. ${q.speak}`, `Question ${q.n} again. ${q.speak}`]
+      : [`Question ${q.n}. ${q.speak}`];
+    if (canSpeak(lines[0])) {
       speakSequence(lines, advance);
       setTimeout(advance, q.repeat && q.repeat > 1 ? 24000 : 13000);
     } else {
@@ -1411,7 +1693,7 @@
       $('#panelHint').textContent = q.answer >= 30 ? '답변이 녹음되고 있습니다. 시간 안에 이유와 예시까지 말해 보세요.' : '답변이 녹음되고 있습니다. 짧고 또렷하게 핵심부터 말하세요.';
       startCountdown('answer', q.answer, () => finishAnswer(true));
     };
-    if (ttsOk()) {
+    if (canSpeak('Begin speaking now.')) {
       speak('Begin speaking now.', { onend: go, timeoutMs: 1700 });
       setTimeout(go, 1600);
     } else {
@@ -1546,13 +1828,15 @@
 
     $$('.r-play-model').forEach((btn) => {
       btn.addEventListener('click', () => {
+        if (btn.classList.contains('is-playing')) { stopSpeech(); return; }
         const id = btn.dataset.modelFor;
         const q = snap.items.find((x) => recordingKey(x) === id);
         if (!q) return;
-        stopSpeech();
         const text = q.part === 1 ? q.passage : modelAnswerText(q);
+        if (!state.settings.sound) enableSound(true);
+        stopSpeech();
         speak(text, { rate: 0.98 });
-        toast('모범답안을 읽어 드립니다.');
+        setBtnPlaying(btn, true);
       });
     });
   }
@@ -1601,7 +1885,7 @@
           <ul class="r-keys">${((recentForQ(q) || {}).keys || q.keys || []).map((k) => `<li>${k}</li>`).join('')}</ul>
         </div>
         <div class="r-tip"><b>전략</b> · ${(recentForQ(q) || {}).tip || q.tip || ''}</div>
-        ${synth ? `<div><button class="btn ghost sm r-play-model" data-model-for="${key}">🔊 모범답안 듣기</button></div>` : ''}
+        <div><button class="btn ghost sm r-play-model" data-model-for="${key}">🔊 모범답안 듣기</button></div>
       </article>`;
   }
 
@@ -1691,14 +1975,22 @@
       }
 
       const sayBtn = e.target.closest('[data-say]');
-      if (sayBtn) { e.stopPropagation(); speakFromEl(sayBtn.dataset.say); }
+      if (sayBtn) {
+        e.stopPropagation();
+        if (sayBtn.classList.contains('is-playing')) stopSpeech();
+        else speakFromEl(sayBtn.dataset.say);
+      }
 
       const tplBtn = e.target.closest('[data-say-tpl]');
       if (tplBtn) {
+        e.stopPropagation();
+        if (tplBtn.classList.contains('is-playing')) { stopSpeech(); return; }
         const key = tplBtn.dataset.sayTpl.split('-');
         const p = Number(key[0]);
         const i = Number(key[1]);
-        speak(PART_STRATEGY[p].template[i].replace(/___/g, 'your answer'), { rate: 0.95 });
+        const text = PART_STRATEGY[p].template[i].replace(/___/g, 'your answer');
+        if (!state.settings.sound) enableSound(true);
+        speak(text, { rate: 0.95 });
       }
 
       const stateBtn = e.target.closest('[data-state]');
@@ -1776,15 +2068,17 @@
 
     $('#btnExit').addEventListener('click', () => { if (session) confirmExit(); });
 
-    $('#btnSound').addEventListener('click', () => {
-      state.settings.sound = !state.settings.sound;
-      saveSettings();
-      $('#btnSound').classList.toggle('muted', !state.settings.sound);
-      if (!state.settings.sound) { stopSpeech(); toast('음성 안내를 껐습니다.'); }
-      else { toast('음성 안내를 켰습니다.'); pickVoice(); }
-      if (!state.tts.ok && state.settings.sound) toast('이 브라우저에서는 음성 합성을 사용할 수 없어 질문이 화면에 표시됩니다.', 3800);
+    $('#btnSound').addEventListener('click', toggleSound);
+    document.addEventListener('click', (e) => {
+      const sb = e.target.closest('[data-sound-toggle]');
+      if (sb) { e.preventDefault(); toggleSound(); }
     });
-    $('#btnSound').classList.toggle('muted', !state.settings.sound);
+    const stopAll = $('#stopAll');
+    if (stopAll) stopAll.addEventListener('click', (e) => { e.preventDefault(); stopSpeech(); });
+    document.addEventListener('touchstart', unlockAudio, { passive: true, once: true });
+    document.addEventListener('mousedown', unlockAudio, { once: true });
+    syncSoundBtns();
+    audioSessionPlayback();
 
     $('#btnSkip').addEventListener('click', () => {
       if (!session) return;
@@ -1812,6 +2106,23 @@
     get session() { return session; },
     setTimerScale(v) { window.__toeicTimerScale = v; },
     renderBank, openBank, openPatterns,
-    get bankModel() { return bankModel; }
+    get bankModel() { return bankModel; },
+    /* 듣기 점검용 (검증 스크립트에서 사용) */
+    audio: {
+      count: () => MANIFEST_COUNT,
+      src: (t) => audioSrcFor(t),
+      has: (t) => hasMp3(t),
+      play: (t) => speak(t),
+      stop: () => stopSpeech(),
+      current: () => AUDIO.current,
+      missing() {
+        const miss = [];
+        document.querySelectorAll('[data-say],[data-say-tpl]').forEach((b) => {
+          const t = sayTextFor(b);
+          if (t && !hasMp3(t)) miss.push(t.slice(0, 90));
+        });
+        return miss;
+      }
+    }
   };
 })();
