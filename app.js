@@ -1629,6 +1629,16 @@
     if (canSpeak(lines[0])) {
       speakSequence(lines, advance);
       setTimeout(advance, q.repeat && q.repeat > 1 ? 24000 : 13000);
+      /* 소리가 막혀 시작되지 않으면(아이폰 무음 모드·자동재생 차단) 문제를 화면에 보여 준다 */
+      setTimeout(() => {
+        if (!session || session.gen !== gen) return;
+        const stalled = AUDIO.el && (AUDIO.el.paused || AUDIO.el.currentTime === 0);
+        if (!stalled) return;
+        const reveal = $('#qReveal');
+        if (reveal) reveal.hidden = false;
+        const hint = $('#panelHint');
+        if (hint) hint.textContent = '소리가 재생되지 않아 질문을 화면에 표시했습니다. 무음 모드를 풀고 “질문 다시 듣기”를 눌러 주세요.';
+      }, 1600);
     } else {
       const reveal = $('#qReveal');
       if (reveal) reveal.hidden = false;
@@ -1827,7 +1837,9 @@
     $('#homeBtn').addEventListener('click', () => showScreen('screen-home'));
 
     $$('.r-play-model').forEach((btn) => {
-      btn.addEventListener('click', () => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        e.preventDefault();
         if (btn.classList.contains('is-playing')) { stopSpeech(); return; }
         const id = btn.dataset.modelFor;
         const q = snap.items.find((x) => recordingKey(x) === id);
@@ -1940,7 +1952,7 @@
       }
 
       const partBtn = e.target.closest('[data-part]');
-      if (partBtn && !partBtn.closest('[data-bank-part]')) {
+      if (partBtn && !partBtn.closest('[data-bank-part]') && !partBtn.closest('.r-card')) {
         openBank(Number(partBtn.dataset.part));
       }
 
