@@ -76,7 +76,7 @@ TOEIC is a registered trademark of ETS. 이 사이트는 ETS·YBM과 무관한 �
 - 사이트: https://mspetter0.github.io/toeic/
 - GitHub Pages 소스: `gh-pages` 브랜치(루트)
 - 수정 반영: `git push origin main` 후 `git push origin main:gh-pages`
-- 자산 캐시 버전: `index.html` 의 `?v=` 값을 함께 올립니다(현재 `20261211f`).
+- 자산 캐시 버전: `index.html` 의 `?v=` 값을 함께 올립니다(현재 `20261211g`).
 
 ## 로컬 실행
 

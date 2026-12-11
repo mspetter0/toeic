@@ -1378,7 +1378,9 @@
   /* =====================================================================
      만능문장 202 · 2026 영상 원문판 — 스피킹 모드 · 테스트 모드
      ===================================================================== */
-  const KEY_UNIV = 'toeicSpeak.univ.v1';
+  /* 2026 영상 원문판(202문장)부터 문장 id 가 바뀌어, 이전 버전의 외움/다시 연습 표시가
+     다른 문장에 붙지 않도록 저장 키를 올렸습니다. */
+  const KEY_UNIV = 'toeicSpeak.univ.v2';
   const U = { tab: 'speak', part: 0, idx: 0, stage: 'ask', heard: '', match: null, onlyWrong: false };
   const USTT = { rec: null, text: '', active: false, timer: 0 };
   let UMARKS = (function () {
