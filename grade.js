@@ -189,18 +189,35 @@
     return { score: Math.round(100 * clamp01(best.ratio / need)), ratio: best.ratio, hits: best.hits, misses: best.misses, total: best.total };
   }
 
-  /* ---- 음량·시간 기반 추정 (음성 인식 불가 브라우저) ----------------- */
-  function estimateByVoice(seconds, limit, voice) {
-    const secs = Math.max(1, seconds);
-    const durRatio = clamp01(secs / Math.max(5, limit || 30));
-    const voicedRatio = voice && voice.frames > 4 ? clamp01(voice.voicedRatio) : null;
-    const avg = voice && voice.frames > 4 ? clamp01((voice.avgLevel || 0) / 0.09) : null;
-    if (voicedRatio == null) {
-      return { score: Math.round(20 + 45 * durRatio), fluency: Math.round(20 + 45 * durRatio), tone: null };
+  /* ---- 음성 지표 (주 채점 근거) --------------------------------------
+     발화 시간 · 발화 비율(무음 제외) · 음량(RMS) 세 가지로 점수를 낸다.
+     전사문이 없어도, 짧아도 점수는 항상 같은 방식으로 산출된다.
+     -------------------------------------------------------------------- */
+  function voiceEstimate(seconds, limit, voice) {
+    const secs = Math.max(1, Number(seconds) || 0);
+    const lim = Math.max(5, Number(limit) || 30);
+    const dur = clamp01(secs / lim);
+    const hasVoice = voice && voice.frames > 6;
+    const voicedRatio = hasVoice ? clamp01(voice.voicedRatio) : null;
+    if (!hasVoice) {
+      /* 마이크를 아예 못 쓴 경우: 실제 답변 시간만으로 추정 */
+      const s = Math.round(12 + 40 * dur);
+      return { score: s, amount: Math.round(dur * 100), voiced: null, level: null, dur: Math.round(dur * 100) };
     }
-    const amount = clamp01(voicedRatio / 0.7);
-    const score = Math.round(18 + 62 * clamp01(0.42 * amount + 0.18 * avg + 0.40 * durRatio));
-    return { score, fluency: score, tone: Math.round(100 * avg) };
+    const voicedSec = voice.voicedSec || secs * voicedRatio;
+    /* 목표: 답변 시간의 62% 정도를 실제로 말하는 것 */
+    const amount = clamp01(voicedSec / Math.max(3, 0.62 * lim));
+    const level = clamp01((voice.avgLevel || 0) / 0.075);
+    const pace = clamp01(voicedRatio / 0.75);
+    const score = Math.round(100 * clamp01(0.42 * amount + 0.22 * level + 0.18 * pace + 0.18 * dur));
+    return {
+      score,
+      amount: Math.round(amount * 100),
+      voiced: Math.round(voicedRatio * 100),
+      level: Math.round(level * 100),
+      dur: Math.round(dur * 100),
+      voicedSec: Math.round(voicedSec * 10) / 10
+    };
   }
 
   /* ---- 한 문항 채점 -------------------------------------------------- */
@@ -212,20 +229,40 @@
     const said = toks(text);
     const wordCount = said.length;
     const voice = d.voice || null;
-    const voicedRatio = voice && voice.frames > 6 ? voice.voicedRatio : null;
     const model = modelText(q);
-    const method = wordCount >= 6 ? 'stt' : (voice && voice.frames > 6 ? 'level' : 'time');
 
-    let metrics = { fluency: 0, keyword: 0, completion: 0, pattern: 0 };
+    /* ① 음성 지표 = 주 근거 (항상 계산) */
+    const v = voiceEstimate(seconds, limit, voice);
+
+    let metrics = {
+      fluency: v.amount,      // 발화량
+      keyword: null,          // 핵심어 (전사문이 있을 때만)
+      completion: v.dur,      // 답변 길이
+      pattern: null,          // 낭독 일치 / 패턴 (전사문이 있을 때만)
+      amount: v.amount,
+      voiced: v.voiced,
+      level: v.level
+    };
     let checks = [];
-    let score = 0;
+    let score = v.score;
     let accuracy = 0;
     let kw = { score: 0, ratio: 0, hits: [], misses: [], total: 0 };
     let feedback = [];
+    let method = voice && voice.frames > 6 ? 'voice' : 'time';
 
-    if (method === 'stt') {
+    feedback.push('발화 ' + Math.round(seconds) + '초 / ' + limit + '초 · ' +
+      (v.voiced == null ? '음량 기록 없음' : '발화 비율 ' + v.voiced + '% · 음량 ' + v.level + '%'));
+    if (v.voiced != null) {
+      if (v.voiced < 45) feedback.push('말한 시간이 짧습니다. 준비한 이유·예시를 끝까지 이어 말해 보세요.');
+      else if (v.level != null && v.level < 30) feedback.push('목소리가 작게 잡혔습니다. 마이크와의 거리를 좁히거나 조금 크게 말해 보세요.');
+      else feedback.push('발화 시간과 음량은 안정적입니다.');
+    } else {
+      feedback.push('마이크를 쓸 수 없어 실제 답변 시간만으로 추정했습니다.');
+    }
+
+    /* ② 전사문은 보조 가중치 (최대 22%) — 없어도 점수가 흔들리지 않는다 */
+    if (wordCount >= 6) {
       const wpm = wordCount / (seconds / 60);
-      metrics.fluency = fluencyMetric(wordCount, seconds, voicedRatio);
       kw = keywordMetric(q, text);
       metrics.keyword = kw.score;
       checks = checksFor(q.part, text, q, model);
@@ -236,46 +273,21 @@
       } else {
         metrics.pattern = Math.round(100 * (checks.filter((c) => c.ok).length / Math.max(1, checks.length)));
       }
-      metrics.completion = completionMetric(wordCount, seconds, checks, q);
-      const w = WEIGHTS[q.part] || WEIGHTS[3];
-      score = Math.round(clamp01(
-        w.fluency * metrics.fluency / 100 +
-        w.keyword * metrics.keyword / 100 +
-        w.completion * metrics.completion / 100 +
-        w.pattern * metrics.pattern / 100
-      ) * 100);
-
-      feedback.push(wordCount + '단어 · 분당 ' + Math.round(wpm) + '단어 · ' +
-        (wordCount < Math.max(6, seconds * 1.1) ? '발화량이 조금 적습니다.' : '발화량은 충분합니다.'));
+      const textScore = q.part === 1
+        ? Math.round(0.6 * (metrics.pattern || 0) + 0.4 * (metrics.keyword || 0))
+        : Math.round(0.45 * (metrics.pattern || 0) + 0.35 * kw.score + 0.2 * completionMetric(wordCount, seconds, checks, q));
+      score = Math.round(0.78 * v.score + 0.22 * textScore);
+      method = 'stt';
+      feedback.push('전사 ' + wordCount + '단어 · 분당 ' + Math.round(wpm) + '단어 (보조 반영 22%)');
       if (q.part === 1) {
         feedback.push('지문 일치율 ' + Math.round(accuracy * 100) + '%' +
-          (accuracy < 0.6 ? ' — 숫자·고유명사에서 끊기지 않게 또박또박 읽어 보세요.' : ' — 지문을 거의 그대로 읽었습니다.'));
-      } else {
-        feedback.push('모범답안 핵심어 ' + kw.hits.length + '/' + kw.total + '개 사용' +
+          (accuracy < 0.6 ? ' — 숫자·고유명사에서 끊기지 않게 읽어 보세요.' : ' — 지문을 거의 그대로 읽었습니다.'));
+      } else if (kw.total) {
+        feedback.push('모범답안 핵심어 ' + kw.hits.length + '/' + kw.total +
           (kw.misses.length ? ' — ' + kw.misses.slice(0, 3).join(', ') + ' 표현이 빠졌습니다.' : ' — 핵심 표현을 잘 살렸습니다.'));
       }
       const fails = checks.filter((c) => !c.ok);
       if (fails.length) fails.slice(0, 2).forEach((c) => feedback.push('[' + c.label + '] ' + c.hint));
-      else if (checks.length) feedback.push('답변 구조를 모두 갖췄습니다. 이제 억양·속도만 다듬으면 됩니다.');
-    } else if (method === 'level') {
-      const est = estimateByVoice(seconds, limit, voice);
-      score = est.score;
-      metrics.fluency = est.fluency;
-      metrics.completion = Math.round(clamp01(seconds / Math.max(5, limit)) * 100);
-      metrics.keyword = null;
-      metrics.pattern = null;
-      feedback.push('음량·발화 시간으로 추정 (음성 인식 미지원·차단)');
-      feedback.push('발화 비율 ' + Math.round((voicedRatio || 0) * 100) + '% · 답변 ' + Math.round(seconds) + '초 / ' + limit + '초');
-      feedback.push('더 정확한 채점은 Chrome·Edge에서, 아래에서 점수를 직접 고칠 수도 있습니다.');
-    } else {
-      const est = estimateByVoice(seconds, limit, null);
-      score = est.score;
-      metrics.completion = Math.round(clamp01(seconds / Math.max(5, limit)) * 100);
-      metrics.fluency = est.score;
-      metrics.keyword = null;
-      metrics.pattern = null;
-      feedback.push('마이크를 쓸 수 없어 실제 발화 시간만으로 추정했습니다.');
-      feedback.push('답변 ' + Math.round(seconds) + '초 / ' + limit + '초 — 점수를 직접 입력해 저장하세요.');
     }
 
     return {
@@ -291,7 +303,7 @@
       wpm: Math.round(wordCount / (seconds / 60)),
       seconds: Math.round(seconds * 10) / 10,
       limit,
-      voicedRatio,
+      voicedRatio: v.voiced == null ? null : v.voiced / 100,
       accuracy,
       keyword: kw,
       transcript: text,
@@ -360,9 +372,9 @@
 
     const sttCount = items.filter((i) => i.method === 'stt').length;
     let method = 'time';
+    if (items.some((i) => i.method === 'voice')) method = 'voice';
     if (sttCount === items.length && items.length) method = 'stt';
     else if (sttCount > 0) method = 'mixed';
-    else if (items.some((i) => i.method === 'level')) method = 'level';
 
     return {
       items,

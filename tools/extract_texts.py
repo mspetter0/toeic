@@ -16,7 +16,7 @@ from pathlib import Path
 SRC = Path(__file__).resolve().parent.parent
 # data files are JSON-like (no regex literals); app.js is scanned only for the
 # PART_STRATEGY templates, its other spoken lines are built below.
-DATA_FILES = ['data.js', 'bank-data.js', 'part5-recent.js', 'universal-data.js']
+DATA_FILES = ['data.js', 'bank-data.js', 'part5-recent.js', 'universal-data.js', 'sets-extra.js']
 
 ESCAPES = {'n': '\n', 't': '\t', 'r': '\r', 'b': '\b', 'f': '\f', 'v': '\v', '0': '\0'}
 

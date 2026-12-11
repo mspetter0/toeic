@@ -20,7 +20,7 @@
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   const state = {
-    settings: { sound: true, hideQuestions: true, grade: true },
+    settings: { sound: true, hideQuestions: true, grade: true, sttExam: false, lastSet: '' },
     tts: { ok: false, voice: null, ready: false },
     mic: { stream: null, status: 'idle', error: null },
     audioCtx: null,
@@ -559,20 +559,23 @@
     return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
   }
 
-  async function ensureMic() {
+  async function ensureMic(deviceId) {
     if (!micSupported()) {
       state.mic.status = 'unsupported';
       return false;
     }
-    if (state.mic.stream) { state.mic.status = 'ok'; return true; }
+    if (state.mic.stream && state.mic.stream.__deviceId === (deviceId || '')) { state.mic.status = 'ok'; return true; }
+    if (state.mic.stream) releaseMic();
     state.mic.status = 'asking';
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
-      });
+      const audio = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
+      if (deviceId) audio.deviceId = { exact: deviceId };
+      const stream = await navigator.mediaDevices.getUserMedia({ audio });
+      stream.__deviceId = deviceId || '';
       state.mic.stream = stream;
       state.mic.status = 'ok';
       attachAnalyser();
+      saveMicPref({ deviceId: deviceId || '' });
       return true;
     } catch (err) {
       state.mic.status = 'denied';
@@ -671,92 +674,134 @@
     el.textContent = '🎤 ' + text.slice(-110);
   }
 
-  function sttStart(q) {
-    if (!SRClass || !state.settings.grade || !session) return;
-    if (!STT.avail) return;
+  /* --- 음성 인식 엔진 (무음 끊김 대응 · 재시작 누적 병합) -------------
+     · 문항/테스트마다 새 인식기를 만들고, onend 마다 즉시 다시 켠다
+     · maxAlternatives 중 가장 긴 후보를 채택한다
+     · 녹음(MediaRecorder)과 동시에 쓰지 않는다 (오디오 세션 충돌 방지)
+     ------------------------------------------------------------------ */
+  function makeRecognizer(opts) {
+    opts = opts || {};
+    if (!SRClass) return null;
+    const st = { finals: [], interim: '', restarts: 0, blocked: false, err: '', running: false, stopped: false, cur: null };
+    const emit = () => {
+      if (opts.onText) opts.onText((st.finals.join(' ') + ' ' + st.interim).replace(/\s+/g, ' ').trim());
+    };
+    const notify = () => { if (opts.onState) opts.onState(st); };
+
+    const build = () => {
+      let rec;
+      try { rec = new SRClass(); } catch (e) { st.blocked = true; st.err = 'unsupported'; return null; }
+      try {
+        rec.lang = 'en-US';
+        rec.continuous = true;
+        rec.interimResults = true;
+        rec.maxAlternatives = 3;
+      } catch (e) { /* ignore */ }
+
+      rec.onresult = (ev) => {
+        let interim = '';
+        try {
+          for (let i = ev.resultIndex || 0; i < ev.results.length; i++) {
+            const res = ev.results[i];
+            if (!res) continue;
+            let best = '';
+            for (let k = 0; k < res.length; k++) {
+              const t = (res[k] && res[k].transcript ? res[k].transcript : '').trim();
+              if (t.length > best.length) best = t;
+            }
+            if (res.isFinal) {
+              if (best && st.finals[st.finals.length - 1] !== best) st.finals.push(best);
+            } else if (best) {
+              interim += best + ' ';
+            }
+          }
+        } catch (e) { /* ignore */ }
+        st.interim = interim.trim();
+        emit();
+      };
+      rec.onerror = (ev) => {
+        const code = (ev && ev.error) || 'unknown';
+        st.err = code;
+        STT.err = code;
+        if (/not-allowed|service-not-allowed|audio-capture|network/.test(code)) st.blocked = true;
+        notify();
+      };
+      rec.onend = () => {
+        st.running = false;
+        if (st.stopped || st.blocked) { notify(); return; }
+        /* 무음으로 브라우저가 끊으면 곧바로 다시 켜서 뒷부분을 이어 받는다 */
+        if (st.restarts < 40) {
+          st.restarts++;
+          setTimeout(() => {
+            if (st.stopped || st.blocked || !st.cur) return;
+            try { st.cur.start(); st.running = true; STT.used++; } catch (e) { /* ignore */ }
+          }, 120);
+        }
+        notify();
+      };
+      return rec;
+    };
+
+    return {
+      start() {
+        st.cur = build();
+        if (!st.cur) return false;
+        try { st.cur.start(); st.running = true; STT.used++; notify(); return true; } catch (e) {
+          st.err = 'start-failed';
+          st.blocked = true;
+          notify();
+          return false;
+        }
+      },
+      stop() {
+        st.stopped = true;
+        try { if (st.cur) st.cur.stop(); } catch (e) { /* ignore */ }
+        st.running = false;
+      },
+      clear() {
+        st.finals = [];
+        st.interim = '';
+        st.restarts = 0;
+        emit();
+      },
+      text() { return (st.finals.join(' ') + ' ' + st.interim).replace(/\s+/g, ' ').trim(); },
+      words() { return this.text() ? this.text().split(/\s+/).length : 0; },
+      state: st
+    };
+  }
+
+  /* 시험 문항용 — 사용자가 '답변 전사'를 켰을 때만 사용 */
+  function examSttStart(q) {
+    if (!SRClass || !state.settings.sttExam || !session) return;
     const key = recordingKey(q);
-    sttStop(true);
     const d = sttData(key);
     d.finals = [];
     d.interim = '';
     d.err = '';
-    d.blocked = false;
-    d.restarts = 0;
-    STT.key = key;
-    let rec;
-    try {
-      rec = new SRClass();
-    } catch (e) {
-      STT.avail = false;
-      return;
-    }
-    try {
-      rec.lang = 'en-US';
-      rec.continuous = true;
-      rec.interimResults = true;
-      rec.maxAlternatives = 1;
-    } catch (e) { /* ignore */ }
+    session.recog = makeRecognizer({
+      onText(t) { d.interim = t; /* 시험 중에는 화면에 노출하지 않는다 */ },
+      onState(st) { d.err = st.err; d.blocked = st.blocked; d.restarts = st.restarts; }
+    });
+    if (session.recog) session.recog.start();
+  }
 
-    rec.onresult = (ev) => {
-      const bag = sttData(key);
-      let interim = '';
-      try {
-        for (let i = ev.resultIndex || 0; i < ev.results.length; i++) {
-          const res = ev.results[i];
-          const txt = (res && res[0] && res[0].transcript) || '';
-          if (res && res.isFinal) { if (txt.trim()) bag.finals.push(txt.trim()); }
-          else interim += txt;
-        }
-      } catch (e) { /* ignore */ }
-      bag.interim = interim;
-      const all = (bag.finals.join(' ') + ' ' + interim).replace(/\s+/g, ' ').trim();
-      liveCaption(all);
-    };
-    rec.onerror = (ev) => {
-      const code = (ev && ev.error) || 'unknown';
-      const bag = sttData(key);
-      bag.err = code;
-      STT.err = code;
-      if (code === 'not-allowed' || code === 'service-not-allowed' || code === 'network' || code === 'audio-capture') {
-        bag.blocked = true;
-        STT.avail = false;
-        liveCaption('');
-      }
-    };
-    rec.onend = () => {
-      if (STT.rec !== rec) return;
-      STT.rec = null;
-      const bag = sttData(key);
-      /* 브라우저가 침묵으로 스스로 끊으면 답변 시간 안에서 다시 켠다 */
-      if (session && session.phase === 'answer' && STT.key === key && STT.avail && !bag.blocked && bag.restarts < 4) {
-        bag.restarts++;
-        setTimeout(() => {
-          if (session && session.phase === 'answer' && STT.key === key && !bag.blocked) {
-            try { rec.start(); STT.rec = rec; } catch (e) { /* ignore */ }
-          }
-        }, 160);
-      }
-    };
-    try {
-      rec.start();
-      STT.rec = rec;
-      STT.used++;
-      d.started = true;
-    } catch (e) {
-      d.err = 'start-failed';
-      STT.avail = false;
-      STT.rec = null;
+  function examSttStop() {
+    if (!session || !session.recog) return;
+    const rec = session.recog;
+    session.recog = null;
+    const key = session.answerKey;
+    rec.stop();
+    if (key) {
+      const d = sttData(key);
+      const t = rec.text();
+      if (t) d.finals = [t];
+      d.err = rec.state.err || d.err;
     }
   }
 
-  function sttStop(silent) {
-    const rec = STT.rec;
-    STT.key = null;
-    if (!rec) return;
-    STT.rec = null;
-    try { rec.stop(); } catch (e) { /* ignore */ }
-    if (!silent) { /* nothing */ }
-  }
+  /* 이전 버전 호환용 no-op (다른 곳에서 호출되지 않는다) */
+  function sttStart() {}
+  function sttStop() { examSttStop(); }
 
   /* --- 마이크 음량 (RMS) 샘플링 ------------------------------------- */
   function voiceStart(key) {
@@ -1232,9 +1277,12 @@
   }
 
   function findBankItem(id) {
-    for (const f of foldersFor()) {
-      const hit = f.items.find((it) => it.id === id);
-      if (hit) return { item: hit, folder: f };
+    const parts = [state.bankPart].concat([5, 4, 3, 2, 1]).filter((v, i, a) => a.indexOf(v) === i);
+    for (const p of parts) {
+      for (const f of bankModel(p)) {
+        const hit = f.items.find((it) => it.id === id);
+        if (hit) return { item: hit, folder: f };
+      }
     }
     return null;
   }
@@ -1654,19 +1702,74 @@
   /* =====================================================================
      HOME RENDER
      ===================================================================== */
+  function pickRandomSet() {
+    const sets = EXAM_SETS;
+    if (!sets.length) return null;
+    const last = state.settings.lastSet;
+    const pool = sets.filter((x) => x.id !== last);
+    const arr = pool.length ? pool : sets;
+    return arr[Math.floor(Math.random() * arr.length)];
+  }
+
+  const TREND = [
+    {
+      key: 'setG',
+      date: '12/05 · 12/06 주말 회차',
+      title: '12월 1주차 경향',
+      points: [
+        'Part 3 — 음악(장르·빈도·기기 선택) 주제, 추천·조언, 장단점 질문이 반복',
+        'Part 5 — "even if" 조건이 붙은 찬반 (무료 점심·급여 등)',
+        'Part 2 — 시장·연주 장면 같은 사람 많은 실내/실외 사진',
+        'Part 4 — 배송·주문 현황표에서 반송·재발송 정정'
+      ]
+    },
+    {
+      key: 'setH',
+      date: '12/11 공개 모의고사 4회',
+      title: '26년 12월 최신 경향',
+      points: [
+        'Part 1 — 박물관·도서관 같은 공공기관 프로그램/폐막 안내',
+        'Part 2 — 서점·공원 산책 사진',
+        'Part 3 — 음식 배달 전화 인터뷰',
+        'Part 4 — 시설 일정표(첫 프로그램·두 번 열리는 프로그램·오후 두 항목)',
+        'Part 5 — "서비스가 가격보다 중요한가" 같은 가치 비교'
+      ]
+    }
+  ];
+
   function renderHome() {
     const grid = $('#setGrid');
-    grid.innerHTML = EXAM_SETS.map((set, i) => `
-      <article class="set-card">
-        <div class="set-top">
-          <span class="set-label">${set.label}</span>
-          <span class="set-meta">11문항 · 약 20분</span>
-        </div>
-        <h3>${set.title}</h3>
-        <p class="blurb">${set.blurb}</p>
-        <div class="tags">${set.tags.map((t) => `<span>${t}</span>`).join('')}</div>
-        <button class="btn primary" data-set="${i}">모의고사 시작</button>
-      </article>`).join('');
+    if (grid) {
+      grid.innerHTML = `
+        <article class="set-card random" data-random-set="1">
+          <div class="set-top"><span class="set-label">🎲 랜덤</span><span class="set-meta">8세트 중 무작위</span></div>
+          <h3>랜덤 세트로 실전처럼</h3>
+          <p class="blurb">직전에 본 세트는 피해서 다른 세트로 시작합니다. 시작하면 마이크 테스트를 거쳐 실제 시험 화면으로 들어갑니다.</p>
+          <div class="tags"><span>#무작위</span><span>#8세트</span><span>#실전 20분</span></div>
+          <button class="btn primary" data-random-set="1">랜덤으로 시작</button>
+        </article>` +
+        EXAM_SETS.map((set, i) => `
+        <article class="set-card">
+          <div class="set-top">
+            <span class="set-label">${set.label}</span>
+            <span class="set-meta">11문항 · 약 20분</span>
+          </div>
+          <h3>${set.title}</h3>
+          <p class="blurb">${set.blurb}</p>
+          <div class="tags">${set.tags.map((t) => `<span>${t}</span>`).join('')}</div>
+          <button class="btn primary" data-set="${i}">모의고사 시작</button>
+        </article>`).join('');
+    }
+
+    const trend = $('#trendGrid');
+    if (trend) {
+      trend.innerHTML = TREND.map((t) => `
+        <article class="trend-card">
+          <div class="trend-head"><span class="trend-date">${t.date}</span><b>${t.title}</b></div>
+          <ul>${t.points.map((p) => `<li>${p}</li>`).join('')}</ul>
+          <button class="btn ghost sm" data-trend-set="${t.key}">이 경향으로 연습 →</button>
+        </article>`).join('');
+    }
 
     $('#partGrid').innerHTML = [1, 2, 3, 4, 5].map((p) => {
       const s = PART_STRATEGY[p];
@@ -1677,7 +1780,7 @@
         <strong>${s.ko}</strong>
         <em>${s.badge.replace(/^Q[0-9–]+\s*·\s*/, '')}</em>
         <span class="count">${count}문항${p === 5 ? ' · 예상복원' : ''}</span>
-        <span class="part-bar"><i style="width:${Math.min(100, count / 14 * 100)}%"></i></span>
+        <span class="part-bar"><i style="width:${Math.min(100, count / 25 * 100)}%"></i></span>
       </button>`;
     }).join('');
   }
@@ -1713,46 +1816,44 @@
   }
 
   function setIntroHTML(set) {
+    const idx = EXAM_SETS.indexOf(set);
+    const opts = EXAM_SETS.map((x, i) => `<option value="${i}"${i === idx ? ' selected' : ''}>${x.label} · ${x.title}</option>`).join('');
     return `
-      <span class="ov-kicker">${set.label} · 실전 모의고사</span>
-      <h3>${set.title}</h3>
-      <p class="ov-sub">${set.blurb}</p>
+      <span class="ov-kicker">실전 모의고사 · 실제 시험 화면</span>
+      <h3>${esc(set.label)} · ${esc(set.title)}</h3>
+      <p class="ov-sub">${esc(set.blurb)}</p>
       <ul class="ov-list">
         <li><span class="k">문항</span><span class="v">Q1 – Q11 · 약 20분</span></li>
         <li><span class="k">구성</span><span class="v">낭독 2 · 사진 2 · 듣고 답하기 3 · 표 3 · 의견 1</span></li>
-        <li><span class="k">진행</span><span class="v">준비 → 비프음 → 자동 답변 시작</span></li>
+        <li><span class="k">진행</span><span class="v">마이크 테스트 → 지시문 → 준비 → 답변</span></li>
       </ul>
-      <div class="ov-note">Part 3·4의 질문은 화면에 나오지 않고 음성으로만 재생됩니다. 소리를 켜고 이어폰을 착용하세요. 답변은 문항별로 녹음되어 결과에서 다시 들을 수 있습니다.<br><b>답변이 끝나면 예상 점수(200점 만점)와 등급을 채점해 결과 화면에 보여 주고, 「내 점수 기록」에 자동 저장합니다.</b></div>
-      <label class="ov-toggle"><input type="checkbox" id="optHide" ${state.settings.hideQuestions ? 'checked' : ''}> Part 3·4 질문을 화면에 표시하지 않음 (실전 동일)</label>
-      <label class="ov-toggle"><input type="checkbox" id="optGrade" ${state.settings.grade ? 'checked' : ''}> 답변 자동 채점 (음성 인식 사용 · Chrome·Edge 권장)</label>
+      <label class="ov-select"><span>세트</span>
+        <select id="ovSet">${opts}</select>
+      </label>
+      <div class="ov-note">Part 3·4의 질문은 화면에 나오지 않고 음성으로만 재생됩니다. 소리를 켜고 <b>이어폰</b>을 착용하세요.<br>
+      답변은 문항별로 녹음되고, <b>예상 점수는 Q11까지 끝난 뒤 결과 화면에서 한 번에</b> 나옵니다.</div>
+      <label class="ov-toggle"><input type="checkbox" id="optStt" ${state.settings.sttExam ? 'checked' : ''}> 답변을 음성 인식으로 전사하기 (선택 · 기본은 녹음만)</label>
       ${micLineHTML()}
-      ${gradeLineHTML()}
       <div class="ov-actions">
         <button class="btn ghost" id="ovCancel">취소</button>
-        <button class="btn primary" id="ovStart">시작하기</button>
+        <button class="btn primary" id="ovStart">마이크 테스트로 시작</button>
       </div>`;
   }
 
   function openSetIntro(set) {
+    if (!set) set = pickRandomSet();
     openOverlay(setIntroHTML(set));
     $('#ovCancel').addEventListener('click', () => closeOverlay());
-    $('#optHide').addEventListener('change', (e) => { state.settings.hideQuestions = e.target.checked; saveSettings(); });
-    const optGrade = $('#optGrade');
-    if (optGrade) optGrade.addEventListener('change', (e) => {
-      state.settings.grade = e.target.checked;
-      saveSettings();
-      const line = document.querySelector('.ov-grade');
-      if (line) line.outerHTML = gradeLineHTML();
-    });
-    $('#ovStart').addEventListener('click', async (e) => {
-      const btn = e.currentTarget;
-      btn.disabled = true;
-      btn.textContent = '마이크 확인 중…';
-      await ensureMic();
+    const optStt = $('#optStt');
+    if (optStt) optStt.addEventListener('change', (e) => { state.settings.sttExam = e.target.checked; saveSettings(); });
+    $('#ovStart').addEventListener('click', () => {
+      const sel = $('#ovSet');
+      const chosen = sel ? EXAM_SETS[Number(sel.value)] : set;
+      if (!chosen) return;
       closeOverlay();
-      primerSpeech();
-      const items = set.questions.map((q) => ({ ...q, setId: set.id, setLabel: set.label }));
-      startSession({ mode: 'exam', set, items });
+      unlockAudio();
+      const items = chosen.questions.map((q) => ({ ...q, setId: chosen.id, setLabel: chosen.label }));
+      openMicTest(chosen, () => startSession({ mode: 'exam', set: chosen, items }));
     });
   }
 
@@ -1781,6 +1882,247 @@
   /* =====================================================================
      SESSION
      ===================================================================== */
+  /* =====================================================================
+     PART DIRECTIONS (실제 시험 화면의 Directions 카드)
+     ===================================================================== */
+  const DIRECTIONS = {
+    1: 'In this part of the test, you will read a short text aloud. You will have 45 seconds to prepare, and 45 seconds to read the text.',
+    2: 'In this part of the test, you will describe a picture in as much detail as you can. You will have 45 seconds to prepare, and 30 seconds to speak.',
+    3: 'In this part of the test, you will answer three questions. You will have 3 seconds to prepare and 15 seconds to answer the first two questions, and 30 seconds to answer the last question.',
+    4: 'In this part of the test, you will answer three questions based on the information provided. You will have 45 seconds to read the information before the questions begin.',
+    5: 'In this part of the test, you will give your opinion on a topic. You will have 45 seconds to prepare, and 60 seconds to speak.'
+  };
+  const DIRECTIONS_TITLE = {
+    1: 'Question 1-2: Read a text aloud',
+    2: 'Question 3-4: Describe a picture',
+    3: 'Question 5-7: Respond to questions',
+    4: 'Question 8-10: Respond to questions using information provided',
+    5: 'Question 11: Express an opinion'
+  };
+  const DIRECTIONS_KO = {
+    1: '지문을 소리 내어 읽습니다. 준비 45초 · 읽기 45초.',
+    2: '사진을 최대한 자세히 묘사합니다. 준비 45초 · 답변 30초.',
+    3: '질문을 듣고 답합니다. 준비 3초 · 답변 15초 / 15초 / 30초.',
+    4: '표를 먼저 45초간 읽고, 질문 세 개에 답합니다.',
+    5: '주제에 대한 의견을 말합니다. 준비 45초 · 답변 60초.'
+  };
+
+  const DEFAULT_SITUATION = 'Imagine that a marketing company is doing a survey in your area. You have agreed to answer some questions by telephone.';
+
+  /* =====================================================================
+     EXAM CLIENT — 타이머 · 화면 전환
+     ===================================================================== */
+  function exRoot() { return $('#screen-exam'); }
+
+  function fmtClock(sec) {
+    const s = Math.max(0, Math.ceil(Number(sec) || 0));
+    return '00 : ' + pad(Math.floor(s / 60)) + ' : ' + pad(s % 60);
+  }
+
+  function showTimer(label, seconds) {
+    const box = $('#exTimer');
+    if (!box) return;
+    box.hidden = false;
+    const lab = $('#exTimerLabel');
+    if (lab) lab.textContent = label;
+    const t = $('#timeLeft');
+    if (t) t.textContent = fmtClock(seconds);
+  }
+
+  function hideTimer() {
+    const box = $('#exTimer');
+    if (box) box.hidden = true;
+  }
+
+  function setRecBadge(on, text) {
+    const b = $('#micBadge');
+    if (!b) return;
+    b.hidden = !on;
+    if (on && text) b.textContent = text;
+  }
+
+  function setHint(text) {
+    const h = $('#panelHint');
+    if (h) h.textContent = text || '';
+  }
+
+  function setSkip(label, enabled) {
+    const btn = $('#btnSkip');
+    if (!btn) return;
+    if (!label) { btn.hidden = true; btn.disabled = true; return; }
+    btn.hidden = false;
+    btn.textContent = label;
+    btn.disabled = !enabled;
+  }
+
+  /* =====================================================================
+     MIC TEST SCREEN
+     ===================================================================== */
+  const MT = { stream: null, analyser: null, raf: 0, recog: null, words: 0, voicedMs: 0, frames: 0, lastT: 0, onDone: null, set: null };
+
+  function loadMicPref() {
+    try { return JSON.parse(localStorage.getItem('toeicSpeak.mic.v1') || '{}'); } catch (e) { return {}; }
+  }
+  function saveMicPref(patch) {
+    const cur = loadMicPref();
+    try { localStorage.setItem('toeicSpeak.mic.v1', JSON.stringify(Object.assign(cur, patch))); } catch (e) { /* ignore */ }
+  }
+
+  async function listMics() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return [];
+    try {
+      const all = await navigator.mediaDevices.enumerateDevices();
+      return all.filter((d) => d.kind === 'audioinput');
+    } catch (e) { return []; }
+  }
+
+  async function fillMicSelect() {
+    const sel = $('#micSelect');
+    if (!sel) return;
+    const pref = loadMicPref();
+    const mics = await listMics();
+    sel.innerHTML = '<option value="">기본 마이크</option>' + mics.map((m, i) => {
+      const name = m.label || ('마이크 ' + (i + 1));
+      return '<option value="' + esc(m.deviceId) + '">' + esc(name) + '</option>';
+    }).join('');
+    if (pref.deviceId) sel.value = pref.deviceId;
+    if (!mics.length) {
+      const st = $('#micStatus');
+      if (st) st.textContent = '마이크 목록을 읽지 못했습니다. 브라우저 주소창의 마이크 권한을 확인하세요.';
+    }
+  }
+
+  function stopMicTestMeter() {
+    cancelAnimationFrame(MT.raf);
+    MT.raf = 0;
+  }
+
+  function meterLoop() {
+    const an = MT.analyser;
+    const bar = $('#micLevel');
+    const cap = $('#micMeterCap');
+    if (!an || !bar) return;
+    const buf = new Uint8Array(an.fftSize);
+    const loop = () => {
+      if (!MT.analyser) return;
+      an.getByteTimeDomainData(buf);
+      let sum = 0;
+      for (let i = 0; i < buf.length; i++) { const v = (buf[i] - 128) / 128; sum += v * v; }
+      const rms = Math.sqrt(sum / buf.length);
+      const pct = Math.min(100, Math.round(rms * 320));
+      bar.style.width = Math.max(2, pct) + '%';
+      bar.classList.toggle('hot', pct > 62);
+      if (cap) cap.textContent = '입력 레벨 ' + pct + '%';
+      if (pct > 8) MT.voicedMs += 60;
+      if (++MT.frames % 6 === 0) micTestReadyCheck();
+      MT.raf = requestAnimationFrame(loop);
+    };
+    stopMicTestMeter();
+    MT.raf = requestAnimationFrame(loop);
+  }
+
+  async function openMicTest(set, onDone) {
+    MT.set = set;
+    MT.onDone = onDone;
+    MT.words = 0;
+    MT.voicedMs = 0;
+    MT.frames = 0;
+    showScreen('screen-mictest');
+    document.body.classList.add('in-mic');
+    const list = $('#micTranscript');
+    if (list) list.innerHTML = '<span class="mt-empty">아직 인식된 단어가 없습니다. 문장을 읽어 보세요.</span>';
+    const cnt = $('#micCount');
+    if (cnt) cnt.textContent = '0단어';
+    const done = $('#mtDone');
+    if (done) done.disabled = true;
+    const foot = $('#mtFootNote');
+    if (foot) foot.innerHTML = '문장을 읽으면 <b>마이크 테스트 완료하기</b>가 켜집니다.';
+    await startMicTest();
+  }
+
+  async function startMicTest() {
+    const status = $('#micStatus');
+    const pref = loadMicPref();
+    if (!micSupported()) {
+      if (status) status.textContent = '이 브라우저는 녹음을 지원하지 않습니다. 그냥 건너고 시험을 시작할 수 있습니다.';
+      return;
+    }
+    releaseMic();
+    const ok = await ensureMic(pref.deviceId || undefined);
+    if (!ok) {
+      if (status) status.textContent = '마이크를 열 수 없습니다. 브라우저 주소창의 권한을 확인하거나 다른 장치를 골라 주세요.';
+      return;
+    }
+    MT.stream = state.mic.stream;
+    state.analyser = null;
+    attachAnalyser();
+    MT.analyser = state.analyser;
+    meterLoop();
+    await fillMicSelect();
+    if (status) status.textContent = '듣고 있습니다. 문장을 읽어 보세요.';
+    startMicTestStt();
+  }
+
+  function startMicTestStt() {
+    if (MT.recog) { MT.recog.stop(); MT.recog = null; }
+    if (!SRClass) {
+      const st = $('#micStatus');
+      if (st) st.textContent = '이 브라우저에는 음성 인식이 없습니다. 레벨 미터로 마이크만 확인하고 넘어가세요.';
+      return;
+    }
+    MT.recog = makeRecognizer({
+      onText(t) {
+        const words = t ? t.split(/\s+/).filter(Boolean) : [];
+        MT.words = words.length;
+        const list = $('#micTranscript');
+        if (list) {
+          list.innerHTML = words.length
+            ? words.map((w) => '<span class="mt-word">' + esc(w) + '</span>').join('')
+            : '<span class="mt-empty">아직 인식된 단어가 없습니다. 문장을 읽어 보세요.</span>';
+        }
+        const cnt = $('#micCount');
+        if (cnt) cnt.textContent = words.length + '단어';
+        micTestReadyCheck();
+      },
+      onState(st) {
+        const s = $('#micStatus');
+        if (!s) return;
+        if (st.blocked) s.textContent = '음성 인식이 차단되었습니다. 레벨 미터로 마이크만 확인하고 넘어가도 됩니다.';
+        else if (st.running) s.textContent = '듣고 있습니다. 문장을 읽어 보세요.';
+      }
+    });
+    MT.recog.start();
+  }
+
+  function micTestReadyCheck() {
+    const ok = MT.words >= 5 || MT.voicedMs >= 2000;
+    const done = $('#mtDone');
+    if (done) done.disabled = !ok;
+    const foot = $('#mtFootNote');
+    if (foot) {
+      foot.innerHTML = ok
+        ? '마이크가 정상입니다. <b>마이크 테스트 완료하기</b>를 누르면 바로 Q1이 시작됩니다.'
+        : '문장을 읽으면 <b>마이크 테스트 완료하기</b>가 켜집니다. (5단어 이상 또는 2초 이상 발화)';
+    }
+  }
+
+  function stopMicTest() {
+    stopMicTestMeter();
+    if (MT.recog) { MT.recog.stop(); MT.recog = null; }
+    MT.analyser = null;
+  }
+
+  function micTestFinish() {
+    document.body.classList.remove('in-mic');
+    stopMicTest();
+    const onDone = MT.onDone;
+    MT.onDone = null;
+    if (typeof onDone === 'function') onDone();
+  }
+
+  /* =====================================================================
+     SESSION
+     ===================================================================== */
   function startSession({ mode, set, items }) {
     if (session) endSession();
     session = {
@@ -1793,14 +2135,21 @@
       raf: 0,
       recordings: {},
       answers: {},
+      stt: {},
+      voice: {},
       tableRead: {},
-      startedAt: performance.now(),
+      dirShown: {},
+      recog: null,
       rec: null,
-      autoNext: null
+      autoNext: null,
+      startedAt: performance.now()
     };
+    if (set && set.id) { state.settings.lastSet = set.id; saveSettings(); }
     showScreen('screen-exam');
+    const root = exRoot();
+    if (root) root.classList.add('is-live');
+    document.body.classList.add('in-exam');
     startWave();
-    $('#btnSkip').disabled = false;
     enterQuestion();
   }
 
@@ -1808,13 +2157,18 @@
     if (!session) return;
     cancelAnimationFrame(session.raf);
     clearTimeout(session.autoNext);
+    if (session.dirTimer) clearTimeout(session.dirTimer);
     stopSpeech();
+    examSttStop();
     stopRec();
     cancelAnimationFrame(state.waveRaf);
     state.waveRaf = 0;
     releaseMic();
     session = null;
     closeOverlay();
+    const root = exRoot();
+    if (root) root.classList.remove('is-live');
+    document.body.classList.remove('in-exam');
   }
 
   function current() {
@@ -1823,12 +2177,8 @@
 
   function updateChrome(q) {
     if (!session) return;
-    $('#qNow').textContent = q.n;
-    const chip = $('#partChip');
-    chip.textContent = `Part ${q.part} · ${PART_INFO[q.part].ko}`;
-    const total = session.items.length;
-    const pct = total > 1 ? (session.idx / (total - 1)) * 100 : 100;
-    $('#examBar').style.width = Math.min(100, pct) + '%';
+    const bar = $('#exQ');
+    if (bar) bar.textContent = 'Question ' + q.n + ' of ' + session.items.length;
   }
 
   function timerScale() {
@@ -1846,7 +2196,7 @@
     const real = Math.max(0.4, seconds * timerScale());
     s.deadline = performance.now() + real * 1000;
     s.onDone = onDone;
-    setPanelPhase(phase, q_phaseLabel(phase), q_phaseSub(phase));
+    showTimer(phase === 'answer' ? 'RESPONSE TIME' : 'PREPARATION TIME', real);
     setSkipFor(phase);
     cancelAnimationFrame(s.raf);
     const loop = () => {
@@ -1861,47 +2211,27 @@
       }
       session.raf = requestAnimationFrame(loop);
     };
-    session.raf = requestAnimationFrame(loop);
+    s.raf = requestAnimationFrame(loop);
     paintTimer(real, s.total, phase);
-  }
-
-  function q_phaseLabel(phase) {
-    return {
-      prep: '준비 시간', answer: '답변 시간', table: '표 읽기', listen: '질문 듣기', starting: '답변 시작', between: '다음 문항'
-    }[phase] || '준비 시간';
-  }
-  function q_phaseSub(phase) {
-    return { prep: 'PREPARE', answer: 'SPEAK', table: 'READ', listen: 'LISTEN', starting: 'READY', between: 'NEXT' }[phase] || '';
   }
 
   function setPanelPhase(phase) {
     if (session) session.phase = phase;
-    const panel = $('#examPanel');
-    panel.dataset.phase = phase;
-    $('#phaseLabel').textContent = q_phaseLabel(phase);
-    $('#timeSub').textContent = q_phaseSub(phase);
   }
 
   function setSkipFor(phase) {
-    const btn = $('#btnSkip');
-    if (phase === 'prep') { btn.textContent = '준비 건너뛰기'; btn.disabled = false; }
-    else if (phase === 'table') { btn.textContent = '표 다 읽었어요'; btn.disabled = false; }
-    else if (phase === 'listen') { btn.textContent = '질문 건너뛰기'; btn.disabled = false; }
-    else if (phase === 'answer') { btn.textContent = '답변 끝내기'; btn.disabled = false; }
-    else if (phase === 'starting') { btn.textContent = '잠시만요…'; btn.disabled = true; }
-    else { btn.textContent = '다음 문항'; btn.disabled = true; }
+    if (phase === 'prep') setSkip('준비 건너뛰기', true);
+    else if (phase === 'table') setSkip('표 다 읽었어요', true);
+    else if (phase === 'listen') setSkip('질문 건너뛰기', true);
+    else if (phase === 'answer') setSkip('답변 끝내기', true);
+    else if (phase === 'directions') setSkip('바로 시작', true);
+    else if (phase === 'starting') setSkip('잠시만요…', false);
+    else setSkip('', false);
   }
 
   function paintTimer(leftSec, totalSec, phase) {
-    const frac = totalSec > 0 ? Math.max(0, Math.min(1, leftSec / totalSec)) : 0;
-    const C = 2 * Math.PI * 52;
-    const ring = $('#ringFg');
-    if (ring) {
-      ring.style.strokeDasharray = C.toFixed(1);
-      ring.style.strokeDashoffset = (C * (1 - frac)).toFixed(1);
-    }
     const t = $('#timeLeft');
-    if (t) t.textContent = mmss(leftSec);
+    if (t) t.textContent = fmtClock(leftSec);
     if (phase === 'answer' && state.settings.sound) {
       const whole = Math.ceil(leftSec);
       if (whole <= 3 && whole > 0 && session && session._lastTick !== whole) {
@@ -1911,73 +2241,71 @@
     }
   }
 
-  /* ---------------- question stage ---------------- */
-  function renderStage(q) {
+  /* ---------------- directions ---------------- */
+  function showDirections(part, onDone) {
+    const s = session;
+    if (!s) return;
+    s.gen++;
+    const gen = s.gen;
+    s.phase = 'directions';
+    hideTimer();
+    setRecBadge(false);
+    setSkipFor('directions');
+    setHint('');
     const stage = $('#examStage');
-    const head = `
-      <div class="q-head">
-        <span class="q-num">QUESTION ${q.n}</span>
-        <span class="q-type">Part ${q.part} · ${PART_INFO[q.part].ko}</span>
-        ${q.date ? `<span class="date-chip on-exam" title="${esc(q.dateNote || '')}">(${esc(q.date)})</span>` : ''}
+    if (!stage) return;
+    stage.className = 'ex-body is-directions';
+    stage.innerHTML = `
+      <div class="ex-direct">
+        <h1 class="ex-dir-title">${esc(DIRECTIONS_TITLE[part] || '')}</h1>
+        <p class="ex-dir-label">Directions:</p>
+        <p class="ex-dir-body">${esc(DIRECTIONS[part] || '')}</p>
+        <p class="ex-dir-ko">${esc(DIRECTIONS_KO[part] || '')}</p>
       </div>`;
-
-    if (q.part === 1) {
-      stage.innerHTML = `<div class="exam-stage-inner">${head}
-        <h2 class="q-task">Read the text aloud.</h2>
-        <div class="card-surface passage"><div class="passage-tag">Read aloud · ${q.label}</div><p>${q.passage}</p></div>
-      </div>`;
-    } else if (q.part === 2) {
-      stage.innerHTML = `<div class="exam-stage-inner">${head}
-        <h2 class="q-task">Describe the picture in as much detail as you can.</h2>
-        <div class="card-surface photo-card"><img src="${q.image}" alt="${q.imageAlt || ''}" decoding="async"><span class="photo-cap">${q.label}</span></div>
-      </div>`;
-    } else if (q.part === 3) {
-      stage.innerHTML = `<div class="exam-stage-inner">${head}
-        <h2 class="q-task">Listen to the question and answer it.</h2>
-        ${audioCardHTML(q)}
-      </div>`;
-    } else if (q.part === 4) {
-      stage.innerHTML = `<div class="exam-stage-inner">${head}
-        <h2 class="q-task">Answer the questions using the information in the table.</h2>
-        ${audioCardHTML(q, { compact: true, hidden: true })}
-        ${tableHTML(window.TABLES[q.tableId])}
-      </div>`;
-    } else {
-      stage.innerHTML = `<div class="exam-stage-inner">${head}
-        <h2 class="q-task">Give your opinion on the topic.</h2>
-        <div class="card-surface opinion-card">
-          <span class="opinion-kicker">EXPRESS AN OPINION · 60 SEC</span>
-          <p class="opinion-q">${q.prompt}</p>
-          ${(q.options && q.options.length) ? `<div class="opinion-options">${q.options.map((o) => `<span>${o}</span>`).join('')}</div>` : ''}
-        </div>
-      </div>`;
-    }
-    stage.scrollTop = 0;
+    s.dirDone = onDone;
+    s.dirTimer = setTimeout(() => {
+      if (!session || session.gen !== gen) return;
+      const fn = s.dirDone;
+      s.dirDone = null;
+      if (fn) fn();
+    }, 6000 * Math.max(0.3, timerScale()));
   }
 
-  function audioCardHTML(q, opts) {
-    opts = opts || {};
-    const revealVisible = !state.settings.hideQuestions || !audioCapable();
-    return `
-      <div class="card-surface audio-card${opts.compact ? ' compact' : ''}" id="audioCard"${opts.hidden ? ' hidden' : ''}>
-        <div class="speaker-anim"><div class="core">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z"/></svg>
-        </div></div>
-        <div class="audio-copy">
-          <h3 class="audio-title" id="audioTitle">질문을 듣는 중<span class="listen-dots"><i></i><i></i><i></i></span></h3>
-          <p class="audio-sub" id="audioSub">이 질문은 화면에 표시되지 않습니다. 실제 시험처럼 음성으로만 재생됩니다.</p>
-        </div>
-        <div class="audio-actions">
-          <button class="btn ghost sm" id="btnReplay" type="button">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.14v13.72L19 12z"/></svg> 질문 다시 듣기
-          </button>
-        </div>
-        <div class="question-reveal" id="qReveal" ${revealVisible ? '' : 'hidden'}>
-          <div class="qr-label">QUESTION SCRIPT</div>
-          <p>${q.questionText || q.speak || ''}</p>
-        </div>
-        ${(q.options && q.options.length) ? `<div class="question-reveal" ${revealVisible ? '' : 'hidden'} id="qOptions"><div class="qr-label">CHOICES</div><p>${q.options.join(' · ')}</p></div>` : ''}
-      </div>`;
+  /* ---------------- question stage (staged reveal) ---------------- */
+  function renderStage(q) {
+    const stage = $('#examStage');
+    if (!stage) return;
+    stage.className = 'ex-body';
+    let html = '';
+    if (q.part === 1) {
+      html = `<p class="ex-taskline">Read the text aloud.</p>
+        <div class="ex-passage" id="exMedia" hidden>${esc(q.passage)}</div>`;
+    } else if (q.part === 2) {
+      html = `<p class="ex-taskline" id="exTaskline">Describe the picture in as much detail as you can.</p>
+        <div class="ex-photo" id="exMedia" hidden><img src="${q.image}" alt="${esc(q.imageAlt || '')}" decoding="async"></div>`;
+    } else if (q.part === 3) {
+      html = `<div class="ex-situation" id="exMedia" hidden>${esc(q.situation || DEFAULT_SITUATION)}</div>
+        <div class="ex-listen" id="exListen"><span class="ex-listen-ico">🔊</span><p>질문을 듣고 답하세요</p>
+        <div class="ex-reveal" id="qReveal" hidden><b>QUESTION</b><span>${esc(q.questionText || q.speak || '')}</span></div></div>`;
+    } else if (q.part === 4) {
+      html = `<p class="ex-taskline">Answer the questions using the information in the table.</p>
+        <div class="ex-tablewrap" id="exMedia" hidden>${tableHTML(window.TABLES[q.tableId])}</div>
+        <div class="ex-reveal" id="qReveal" hidden><b>QUESTION</b><span>${esc(q.questionText || q.speak || '')}</span></div>`;
+    } else {
+      html = `<p class="ex-taskline">Express your opinion on the topic.</p>
+        <div class="ex-prompt" id="exMedia" hidden>${esc(q.prompt)}</div>`;
+    }
+    stage.innerHTML = html;
+    stage.scrollTop = 0;
+    /* 실제 시험처럼 지시문(글씨)이 먼저 뜨고, 사진·표·지문이 이어서 나타난다 */
+    const d2 = Number(window.__toeicRevealDelay);
+    const delay = Number.isFinite(d2) && d2 >= 0 ? d2 : (q.part === 2 ? 1500 : q.part === 1 ? 700 : 500);
+    const media = $('#exMedia');
+    setTimeout(() => {
+      if (!session || current() !== q || !media) return;
+      media.hidden = false;
+      media.classList.add('is-in');
+    }, delay);
   }
 
   function tableHTML(t) {
@@ -1985,55 +2313,19 @@
     const head = `<tr>${t.head.map((h) => `<th>${h}</th>`).join('')}</tr>`;
     const rows = t.rows.map((r) => `<tr>${r.map((c) => `<td>${cellHTML(c)}</td>`).join('')}</tr>`).join('');
     return `
-      <div class="card-surface table-card">
-        <div class="table-head"><h3>${t.title}</h3><span>${t.subtitle}</span></div>
-        <div style="overflow-x:auto"><table class="cbt-table"><thead>${head}</thead><tbody>${rows}</tbody></table></div>
-        ${t.footnote ? `<div class="table-foot">${t.footnote}</div>` : ''}
+      <div class="ex-table">
+        <div class="ex-table-head"><h3>${t.title}</h3><p>${t.subtitle}</p></div>
+        <div class="ex-table-scroll"><table><thead>${head}</thead><tbody>${rows}</tbody></table></div>
+        ${t.footnote ? `<div class="ex-table-foot">${t.footnote}</div>` : ''}
       </div>`;
   }
   function cellHTML(c) {
     if (c === null || c === undefined || c === '') return '—';
     if (typeof c === 'object') {
-      if (c.tone) return `<span class="badge ${c.tone}">${c.text}</span>`;
-      return c.strike ? `<span class="strike">${c.text}</span>` : c.text;
+      if (c.tone) return `<span class="cell-${c.tone}">${c.text}</span>`;
+      return c.strike ? `<span class="cell-strike">${c.text}</span>` : c.text;
     }
     return String(c);
-  }
-
-  function setAudioState(kind, q) {
-    const title = $('#audioTitle');
-    const sub = $('#audioSub');
-    const card = $('#audioCard');
-    if (!title || !sub || !card) return;
-    if (kind === 'listen') {
-      card.classList.add('is-speaking');
-      title.innerHTML = '질문을 듣는 중<span class="listen-dots"><i></i><i></i><i></i></span>';
-      sub.textContent = '이 질문은 화면에 표시되지 않습니다. 실제 시험처럼 음성으로만 재생됩니다.';
-    } else if (kind === 'prep') {
-      card.classList.remove('is-speaking');
-      title.textContent = '답변을 준비하세요';
-      sub.textContent = q.part === 4 ? '표를 보면서 답변을 정리하세요. 질문은 다시 들을 수 있습니다.' : '질문을 떠올리며 답변을 정리하세요.';
-    } else if (kind === 'answer') {
-      card.classList.remove('is-speaking');
-      title.textContent = '답변 중';
-      sub.textContent = '실전처럼 또렷하고 자연스럽게 말해 보세요.';
-    }
-    const reveal = $('#qReveal');
-    if (reveal && kind !== 'listen') {
-      if (!state.settings.hideQuestions || !audioCapable()) reveal.hidden = false;
-    }
-  }
-
-  function replayQuestion(q) {
-    if (!state.settings.sound) enableSound(true);
-    const line = q.part >= 3 && q.speak ? `Question ${q.n}. ${q.speak}` : (q.speak || q.questionText || q.prompt);
-    stopSpeech();
-    speakSequence([line], null);
-    const card = $('#audioCard');
-    if (card) {
-      card.classList.add('is-speaking');
-      setTimeout(() => card.classList.remove('is-speaking'), 2500);
-    }
   }
 
   /* ---------------- flow ---------------- */
@@ -2045,48 +2337,65 @@
     if (!q) return finishExam();
 
     updateChrome(q);
-    renderStage(q);
     s.phase = 'idle';
     s._lastTick = 0;
     s.answerStart = 0;
-    setMicLive(false);
+    setRecBadge(false);
+    setHint('');
+    hideTimer();
+    setSkip('', false);
 
+    if (!s.dirShown[q.part]) {
+      s.dirShown[q.part] = true;
+      return showDirections(q.part, () => {
+        if (!session || session.idx === undefined) return;
+        renderStage(q);
+        runPart(q);
+      });
+    }
+    renderStage(q);
+    runPart(q);
+  }
+
+  function runPart(q) {
+    const s = session;
+    if (!s) return;
+    if (q.speak && q.part >= 3) prefetchAudio(`Question ${q.n}. ${q.speak}`);
+    if (q.part === 1 && q.passage) prefetchAudio(q.passage);
+    if (q.part === 5 && q.prompt) prefetchAudio(q.prompt);
     if (q.part === 4 && !s.tableRead[q.tableId] && s.mode !== 'practice') {
       s.tableRead[q.tableId] = true;
       return runTable(q);
     }
-    if (q.speak && q.part >= 3) prefetchAudio(`Question ${q.n}. ${q.speak}`);
-    if (q.part === 1 && q.passage) prefetchAudio(q.passage);
-    if (q.part === 5 && q.prompt) prefetchAudio(q.prompt);
     if (q.part === 3 || q.part === 4) return runListen(q);
     return runPrep(q);
   }
 
   function runTable(q) {
-    DBG('runTable', { n: q.n });
     setPanelPhase('table');
-    $('#panelHint').textContent = '표를 먼저 읽습니다. 표의 시간·이름·메모(취소선, 변경)를 확인하세요.';
+    setHint('');
     startCountdown('table', 45, () => runListen(q));
   }
 
   function runListen(q) {
     const s = session;
     if (!s) return;
-    DBG('runListen', { n: q.n, phase: s.phase });
     s.gen++;
     const gen = s.gen;
-    const card = $('#audioCard');
-    if (card) card.hidden = false;
     setPanelPhase('listen');
     setSkipFor('listen');
-    $('#panelHint').textContent = '질문을 듣고 핵심 단어를 메모하세요.';
-    setAudioState('listen', q);
+    setHint('');
+    const li = $('#exListen');
+    if (li) li.classList.add('is-speaking');
+    const reveal = $('#qReveal');
+    if (reveal) reveal.hidden = true;
 
     let started = false;
     const advance = () => {
       if (started) return;
       started = true;
       if (!session || session.gen !== gen) return;
+      if (li) li.classList.remove('is-speaking');
       runPrep(q);
     };
 
@@ -2097,42 +2406,33 @@
         : [`Question ${q.n}. ${q.speak}`]);
     if (canSpeak(lines[0])) {
       speakSequence(lines, advance);
-      setTimeout(advance, q.repeat && q.repeat > 1 ? 24000 : 13000);
-      /* 소리가 막혀 시작되지 않으면(아이폰 무음 모드·자동재생 차단) 문제를 화면에 보여 준다 */
+      setTimeout(advance, q.repeat && q.repeat > 1 ? 26000 : 14000);
+      /* 소리가 막히면(무음 모드·자동재생 차단) 질문을 화면에 보여 준다 */
       setTimeout(() => {
         if (!session || session.gen !== gen) return;
         const stalled = AUDIO.el && (AUDIO.el.paused || AUDIO.el.currentTime === 0);
         if (!stalled) return;
-        const reveal = $('#qReveal');
         if (reveal) reveal.hidden = false;
-        const hint = $('#panelHint');
-        if (hint) hint.textContent = '소리가 재생되지 않아 질문을 화면에 표시했습니다. 무음 모드를 풀고 “질문 다시 듣기”를 눌러 주세요.';
-      }, 1600);
+        setHint('소리가 재생되지 않아 질문을 화면에 표시했습니다. 무음 모드를 풀고 다시 시도해 보세요.');
+      }, 1800);
     } else {
-      const reveal = $('#qReveal');
       if (reveal) reveal.hidden = false;
-      setAudioState('prep', q);
-      setTimeout(advance, 500);
+      setTimeout(advance, 600);
     }
   }
 
   function runPrep(q) {
     const s = session;
     if (!s) return;
-    DBG('runPrep', { n: q.n, phase: s.phase });
     s.gen++;
     const gen = s.gen;
     setPanelPhase('prep');
-    $('#panelHint').textContent = hintFor(q);
-    if (q.part === 3 || q.part === 4) setAudioState('prep', q);
+    setHint('');
 
-    if (q.part === 1 || q.part === 2) {
-      const line = q.part === 1 ? `Question ${q.n}. Read the text aloud.` : `Question ${q.n}. Describe the picture.`;
-      speak(line);
-    }
-    if (q.part === 5) {
-      speak(q.prompt);
-    }
+    if (q.part === 1) speak(`Question ${q.n}. Read the text aloud.`);
+    if (q.part === 2) speak(`Question ${q.n}. Describe the picture.`);
+    if (q.part === 5) speak(q.prompt);
+
     startCountdown('prep', q.prep, () => {
       if (!session) return;
       beginAnswer();
@@ -2146,7 +2446,7 @@
       3: '첫 문장을 바로 답으로. 이유 2개를 준비하세요.',
       4: '질문의 두 가지를 모두 답하세요. 표의 메모(변경·취소)를 확인.',
       5: '의견 → 이유 2개 + 예시 → 결론 순서로 60초.'
-    }[q.part];
+    }[q.part] || '';
   }
 
   function beginAnswer() {
@@ -2157,8 +2457,7 @@
     if (s.phase === 'answer') return;
     setPanelPhase('starting');
     setSkipFor('starting');
-    $('#panelHint').textContent = '곧 답변이 시작됩니다.';
-    setAudioState('answer', q);
+    setHint('');
 
     const gen = s.gen;
     let fired = false;
@@ -2168,10 +2467,22 @@
       if (!session || session.gen !== gen) return;
       beep();
       s.answerStart = performance.now();
-      startRec(q);
-      voiceStart(recordingKey(q));
-      sttStart(q);
-      $('#panelHint').textContent = q.answer >= 30 ? '답변이 녹음되고 있습니다. 시간 안에 이유와 예시까지 말해 보세요.' : '답변이 녹음되고 있습니다. 짧고 또렷하게 핵심부터 말하세요.';
+      s.answerKey = recordingKey(q);
+      let listening = false;
+      if (state.settings.sttExam && SRClass) {
+        /* 전사 모드: 인식기만 사용 (녹음과 동시에 쓰지 않는다) */
+        examSttStart(q);
+        listening = !!(session && session.recog && session.recog.state.running);
+      }
+      if (!listening) {
+        /* 인식기를 못 켜면 조용히 녹음으로 넘어간다 */
+        startRec(q);
+        setRecBadge(true, '● REC');
+      } else {
+        setRecBadge(true, '● LISTENING');
+      }
+      voiceStart(s.answerKey);
+      setHint('');
       startCountdown('answer', q.answer, () => finishAnswer(true));
     };
     if (canSpeak('Begin speaking now.')) {
@@ -2188,60 +2499,33 @@
     const q = current();
     s.gen++;
     cancelAnimationFrame(s.raf);
-    const dur = s.answerStart ? Math.min(q.answer, (performance.now() - s.answerStart) / 1000) : q.answer;
+    clearTimeout(s.dirTimer);
+    const dur = s.answerStart ? Math.min(q.answer, (performance.now() - s.answerStart) / 1000) : 0.6;
     const key = q ? recordingKey(q) : '';
     if (q) s.answers[key] = { seconds: Math.round(dur), exact: Math.round(dur * 10) / 10 };
-    /* 채점 근거 보관: 마이크 음량 · 받아쓴 텍스트 */
     const vsum = voiceFinish();
     if (key && vsum) s.voice[key] = vsum;
-    if (key) sttData(key);
-    sttStop();
-    liveCaption('');
+    examSttStop();
     stopRec();
     stopSpeech();
+    setRecBadge(false);
     setPanelPhase('between');
-    $('#phaseLabel').textContent = '답변 완료';
-    $('#timeSub').textContent = 'DONE';
+    hideTimer();
+    setSkip('', false);
+    setHint('');
 
     const isLast = s.idx >= s.items.length - 1;
-    showBetweenOverlay(q, isLast);
-  }
-
-  function showBetweenOverlay(q, isLast) {
-    const s = session;
-    clearTimeout(s.autoNext);
-    const nextQ = isLast ? null : s.items[s.idx + 1];
-    openOverlay(`
-      <span class="ov-kicker">Q${q.n} 완료 · ${s.answers[recordingKey(q)] ? s.answers[recordingKey(q)].seconds + '초 답변' : ''}</span>
-      <h3>${isLast ? '마지막 문항까지 완료했습니다' : '다음 문항으로 넘어갑니다'}</h3>
-      <p class="ov-sub">${isLast ? '결과 화면에서 내 녹음과 모범답안을 비교해 보세요.' : `잠시 후 <b>Q${nextQ.n} · Part ${nextQ.part}</b>가 자동으로 시작됩니다.`}</p>
-      <div class="ov-actions">
-        <button class="btn ghost" id="btnScript">질문 스크립트 보기</button>
-        <button class="btn primary" id="btnNext">${isLast ? '결과 보기' : '바로 다음 문항'}</button>
-      </div>
-      <div class="script-box" id="scriptBox" hidden><b>${q.label}</b><br>${(q.questionText || q.prompt || '지문을 소리 내어 읽는 문항입니다.')}</div>`);
-
-    $('#btnScript').addEventListener('click', () => {
-      const box = $('#scriptBox');
-      box.hidden = !box.hidden;
-      $('#btnScript').textContent = box.hidden ? '질문 스크립트 보기' : '스크립트 숨기기';
-    });
-    const next = () => {
+    if (isLast) return finishExam();
+    s.autoNext = setTimeout(() => {
       if (!session) return;
-      clearTimeout(session.autoNext);
-      closeOverlay();
-      if (isLast) return finishExam();
       session.idx++;
       enterQuestion();
-    };
-    $('#btnNext').addEventListener('click', next);
-    s.autoNext = setTimeout(next, isLast ? 6000 : 2400);
+    }, 900 * Math.max(0.4, timerScale()));
   }
 
   function finishExam() {
     const s = session;
     if (!s) return;
-    sttStop();
     const snapshot = {
       mode: s.mode,
       set: s.set,
@@ -2250,16 +2534,22 @@
       answers: Object.assign({}, s.answers),
       stt: s.stt || {},
       voice: s.voice || {},
-      elapsed: Math.round((performance.now() - s.startedAt) / 1000)
+      elapsed: Math.round((performance.now() - s.startedAt) / 1000),
+      micMethod: state.settings.sttExam && SRClass ? 'stt' : 'voice'
     };
     clearTimeout(s.autoNext);
+    if (s.dirTimer) clearTimeout(s.dirTimer);
     stopSpeech();
+    examSttStop();
     stopRec();
     cancelAnimationFrame(state.waveRaf);
     state.waveRaf = 0;
     releaseMic();
     session = null;
     closeOverlay();
+    const root = exRoot();
+    if (root) root.classList.remove('is-live');
+    document.body.classList.remove('in-exam');
     renderResults(snapshot);
     showScreen('screen-results');
   }
@@ -2304,9 +2594,9 @@
   }
 
   function methodNote(g) {
-    if (g.method === 'stt') return '음성 인식 채점 · 내가 한 말을 받아 적어 분석했습니다';
-    if (g.method === 'mixed') return '음성 인식 + 음량·시간 혼합 채점';
-    if (g.method === 'level') return '음성 인식 미지원·차단 · 음량과 발화 시간으로 추정';
+    if (g.method === 'stt') return '음성 지표 + 전사 보조(22%) · 내가 한 말을 받아 적어 참고했습니다';
+    if (g.method === 'mixed') return '문항별로 음성 지표와 전사 보조를 섞어 채점';
+    if (g.method === 'voice') return '마이크로 직접 말한 음성(발화 시간·발화 비율·음량) 기준 채점';
     return '마이크 없이 진행 · 실제 답변 시간으로만 추정';
   }
 
@@ -2345,10 +2635,10 @@
   function metricBarsHTML(g) {
     const m = g.metrics || {};
     const rows = [
-      ['유창성', m.fluency],
-      ['핵심어', m.keyword],
-      ['완성도', m.completion],
-      [g.part === 1 ? '낭독 일치' : '패턴', m.pattern]
+      ['발화량', m.amount != null ? m.amount : m.fluency],
+      ['발화 비율', m.voiced],
+      ['음량', m.level],
+      [g.part === 1 ? '낭독 일치' : '핵심 표현', (m.pattern != null ? m.pattern : m.keyword)]
     ];
     return rows.map(function (r) {
       const v = r[1];
@@ -2358,9 +2648,9 @@
   }
 
   function methodChip(g) {
-    if (g.method === 'stt') return '<span class="rg-method stt">음성 인식</span>';
+    if (g.method === 'stt') return '<span class="rg-method stt">음성 지표 + 전사</span>';
     if (g.method === 'manual') return '<span class="rg-method manual">직접 조정</span>';
-    if (g.method === 'level') return '<span class="rg-method level">음량·시간 추정</span>';
+    if (g.method === 'voice') return '<span class="rg-method level">음성 지표</span>';
     return '<span class="rg-method time">시간 추정</span>';
   }
 
@@ -2385,6 +2675,9 @@
     const totalSec = Object.values(snap.answers).reduce((a, b) => a + (b.seconds || 0), 0);
 
     $('#resultHero').innerHTML = (graded ? scorePanelHTML(graded) : '') + `
+      <p class="result-mic-note">🎙️ ${snap.micMethod === 'stt'
+        ? '답변은 문항마다 음성 인식으로 전사해 보조 반영(22%)했고, 점수의 주 근거는 실제 발화 시간·발화 비율·음량입니다.'
+        : '점수는 마이크로 직접 말한 <b>음성 지표(발화 시간·발화 비율·음량)</b>로 채점했습니다. 음성 인식은 기본으로 꺼져 있습니다. 스피커 대신 이어폰을 쓰면 더 정확해집니다.'}</p>
       <div class="result-summary">
         <div>
           <h3>${multi ? snap.set.label + ' · ' + snap.set.title : snap.items[0].label}</h3>
@@ -2426,9 +2719,12 @@
         <button class="btn ghost" id="homeBtn">홈으로</button>
       </div>`;
 
-    $('#retryBtn').addEventListener('click', () => {
-      if (multi) startSession({ mode: 'exam', set: snap.set, items: snap.items });
-      else startSession({ mode: 'practice', set: snap.set, items: snap.items });
+    $('#retryBtn').addEventListener('click', async () => {
+      /* 다시 풀 때도 마이크를 다시 잡아 녹음이 살아 있게 한다 */
+      const pref = loadMicPref();
+      await ensureMic(pref.deviceId || undefined);
+      const items = snap.items.map((x) => ({ ...x, setId: (snap.set || {}).id || x.setId, setLabel: (snap.set || {}).label || x.setLabel }));
+      startSession({ mode: multi ? 'exam' : 'practice', set: snap.set, items });
     });
     $('#myScoresBtn').addEventListener('click', () => openScores());
     $('#bankBtn').addEventListener('click', () => { openBank(5); });
@@ -2859,12 +3155,7 @@
     renderBank();
     renderHomeScores();
 
-    $('#heroStart').addEventListener('click', () => {
-      const el = $('#sets');
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      const first = document.querySelector('[data-set="0"]');
-      if (first) setTimeout(() => first.focus({ preventScroll: true }), 500);
-    });
+    $('#heroStart').addEventListener('click', () => openSetIntro(pickRandomSet()));
 
     document.addEventListener('click', (e) => {
       const scrollBtn = e.target.closest('[data-scroll]');
@@ -2885,6 +3176,15 @@
       if (setBtn) {
         const set = EXAM_SETS[Number(setBtn.dataset.set)];
         if (set) openSetIntro(set);
+      }
+
+      if (e.target.closest('[data-random-set]')) { openSetIntro(pickRandomSet()); return; }
+
+      const trendBtn = e.target.closest('[data-trend-set]');
+      if (trendBtn) {
+        const set = EXAM_SETS.find((x) => x.id === trendBtn.dataset.trendSet);
+        if (set) openSetIntro(set);
+        return;
       }
 
       const partBtn = e.target.closest('[data-part]');
@@ -3098,7 +3398,37 @@
 
     $('#btnExit').addEventListener('click', () => { if (session) confirmExit(); });
 
-    $('#btnSound').addEventListener('click', toggleSound);
+    const exVol = $('#exVol');
+    if (exVol) exVol.addEventListener('click', (e) => { e.preventDefault(); toggleSound(); });
+
+    /* ---- 마이크 테스트 화면 ---- */
+    const micSel = $('#micSelect');
+    if (micSel) micSel.addEventListener('change', async () => {
+      saveMicPref({ deviceId: micSel.value || '' });
+      releaseMic();
+      await startMicTest();
+    });
+    const micClear = $('#micClear');
+    if (micClear) micClear.addEventListener('click', () => {
+      MT.words = 0;
+      MT.voicedMs = 0;
+      if (MT.recog) MT.recog.clear();
+      const list = $('#micTranscript');
+      if (list) list.innerHTML = '<span class="mt-empty">아직 인식된 단어가 없습니다. 문장을 읽어 보세요.</span>';
+      const cnt = $('#micCount');
+      if (cnt) cnt.textContent = '0단어';
+      micTestReadyCheck();
+    });
+    const micRetry = $('#micRetry');
+    if (micRetry) micRetry.addEventListener('click', async () => { await startMicTest(); });
+    const mtDone = $('#mtDone');
+    if (mtDone) mtDone.addEventListener('click', () => { if (!mtDone.disabled) micTestFinish(); });
+    const mtSkip = $('#mtSkip');
+    if (mtSkip) mtSkip.addEventListener('click', () => micTestFinish());
+    const mtExit = $('#mtExit');
+    if (mtExit) mtExit.addEventListener('click', () => { document.body.classList.remove('in-mic'); stopMicTest(); releaseMic(); showScreen('screen-home'); });
+
+    $('#btnSound') && $('#btnSound').addEventListener('click', toggleSound);
     document.addEventListener('click', (e) => {
       const sb = e.target.closest('[data-sound-toggle]');
       if (sb) { e.preventDefault(); toggleSound(); }
@@ -3114,7 +3444,13 @@
       if (!session) return;
       const ph = session.phase;
       DBG('skipClick', { ph });
-      if (ph === 'prep') { cancelAnimationFrame(session.raf); session.gen++; beginAnswer(); }
+      if (ph === 'directions') {
+        clearTimeout(session.dirTimer);
+        const fn = session.dirDone;
+        session.dirDone = null;
+        session.gen++;
+        if (fn) fn();
+      } else if (ph === 'prep') { cancelAnimationFrame(session.raf); session.gen++; beginAnswer(); }
       else if (ph === 'table') { cancelAnimationFrame(session.raf); session.gen++; runListen(current()); }
       else if (ph === 'listen') { stopSpeech(); session.gen++; runPrep(current()); }
       else if (ph === 'answer') { finishAnswer(false); }
@@ -3134,7 +3470,20 @@
 
   window.__toeic = {
     get session() { return session; },
+    sets: () => EXAM_SETS.map((x) => ({ id: x.id, label: x.label, title: x.title, questions: x.questions.length })),
+    pickRandomSet: () => (pickRandomSet() || {}).id,
+    noteSet: (id) => { state.settings.lastSet = id; saveSettings(); },
+    openSet: (id) => { const set = EXAM_SETS.find((x) => x.id === id); if (set) openSetIntro(set); return !!set; },
+    micTest: {
+      open: (id) => { const set = EXAM_SETS.find((x) => x.id === id) || pickRandomSet(); openMicTest(set, () => {}); },
+      state: () => ({ words: MT.words, voicedMs: MT.voicedMs, done: !($('#mtDone') || {}).disabled, status: ($('#micStatus') || {}).textContent || '', device: ($('#micSelect') || {}).value || '' }),
+      finish: () => micTestFinish(),
+      transcript: () => ($('#micTranscript') || {}).innerText || ''
+    },
+    phase: () => (session ? session.phase : 'none'),
+    setStt: (on) => { state.settings.sttExam = !!on; saveSettings(); },
     setTimerScale(v) { window.__toeicTimerScale = v; },
+    setRevealDelay(v) { window.__toeicRevealDelay = v; },
     renderBank, openBank, openPatterns, openScores, openUniv,
     get bankModel() { return bankModel; },
     univ: {

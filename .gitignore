@@ -4,3 +4,8 @@ verify_live.py
 verify_*.py
 __pycache__/
 .build/
+tools/test_*.py
+tools/check_v2.py
+tools/probe_*.py
+tools/final_check.py
+tools/sim_random.py

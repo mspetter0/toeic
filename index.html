@@ -8,7 +8,7 @@
 <meta name="description" content="실제 토익스피킹 시험 순서·타이머로 연습하는 실전 모의고사 3세트와, 최신 기출 예상복원문제(Part 5 답변집 패턴 양식)·문장 패턴 245개. 문제와 양쪽 답변·해석을 한 번에 펼쳐 보고 TTS로 듣습니다.">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="styles.css?v=20261211h">
+<link rel="stylesheet" href="styles.css?v=20261212a">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b1220'/%3E%3Cpath d='M18 40V24h5.6l4.2 9.4L32 24h5.6v16h-4.6V31l-3.5 7.8h-2.4L23.5 31v9z' fill='%2360a5fa'/%3E%3Ccircle cx='46' cy='26' r='4' fill='%23f59e0b'/%3E%3C/svg%3E">
 </head>
 <body>
@@ -40,12 +40,12 @@
       <div class="hero-cta">
         <button class="btn primary lg" id="heroStart">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.14v13.72L19 12z"/></svg>
-          실전 모의고사 시작
+          실전 모의고사 시작 <span class="btn-sub">랜덤 세트</span>
         </button>
         <button class="btn ghost lg" data-go="bank" data-part-go="5">Part 5 예상복원 8문제 보기</button>
       </div>
       <ul class="hero-stats">
-        <li><b>33</b><span>실전 문항</span></li>
+        <li><b>8세트</b><span>실전 88문항</span></li>
         <li><b>8</b><span>Part 5 예상복원</span></li>
         <li><b>245</b><span>문장 패턴</span></li>
         <li><b>20분</b><span>실전 1회</span></li>
@@ -71,9 +71,20 @@
           <h2>실전 모의고사</h2>
           <p>11문항이 한 번에 진행됩니다. Q1 낭독부터 Q11 의견 제시까지, 실제 시험과 같은 순서와 시간입니다.</p>
         </div>
-        <span class="pill">Set 1 – 3</span>
+        <span class="pill">Set 1 – 8 · 랜덤</span>
       </div>
       <div class="set-grid" id="setGrid"><!-- JS --></div>
+    </section>
+
+    <section id="trend" class="block">
+      <div class="block-head">
+        <div>
+          <h2>최근 출제 경향</h2>
+          <p>2026년 12월 1주차(12/5·12/6) 응시 후기와 최신 모의고사에서 확인된 흐름을 정리했습니다. 실제 문항 복원이 아니라 <b>경향을 반영한 자체 창작 세트</b>입니다.</p>
+        </div>
+        <span class="pill">2026.12</span>
+      </div>
+      <div class="trend-grid" id="trendGrid"><!-- JS --></div>
     </section>
 
     <section id="my-scores" class="block">
@@ -127,7 +138,7 @@
         <article class="guide-card">
           <span class="guide-ico">🎙️</span>
           <h3>마이크 · 이어폰</h3>
-          <p>실전 모의고사를 시작할 때 브라우저가 마이크 권한을 요청합니다. 허용하면 문항마다 답변이 녹음되고, 거부해도 타이머로 그대로 연습할 수 있습니다. 문제은행은 눈으로 읽고 듣는 암기 모드라 마이크를 쓰지 않습니다.</p>
+          <p>모의고사를 시작하면 브라우저가 마이크 권한을 요청하고, 곧바로 <b>마이크 테스트</b> 화면이 열립니다. 영어 한 문장을 읽으면 인식된 단어가 화면에 쌓이고 입력 레벨이 보입니다. 장치를 바꿔야 하면 드롭다운에서 다른 마이크를 고르세요(선택은 기억됩니다). 거부해도 타이머로 그대로 연습할 수 있습니다. 문제은행은 눈으로 읽고 듣는 암기 모드라 마이크를 쓰지 않습니다.</p>
         </article>
         <article class="guide-card">
           <span class="guide-ico">🔊</span>
@@ -153,7 +164,7 @@
         <article class="guide-card">
           <span class="guide-ico">📝</span>
           <h3>간이 채점 · 점수 기록</h3>
-          <p>답변이 끝나면 <b>예상 점수(200점 만점)와 등급(NL~AL)</b>을 계산합니다. Chrome·Edge는 음성 인식으로 내가 한 말까지 받아 적어 <b>발화량·핵심어·완성도·패턴</b> 4지표로 채점하고, 음성 인식이 없는 브라우저(아이폰 사파리·인앱·파이어폭스)는 마이크 음량과 발화 시간으로 추정합니다. 점수는 결과 화면에서 직접 고칠 수 있고, 모든 기록은 이 브라우저에 저장됩니다.</p>
+          <p>시작하면 <b>마이크 테스트</b>(장치 선택·레벨 미터·실시간 인식)를 먼저 거치고, <b>마이크 테스트 완료하기</b>를 누르면 실제 시험 화면 Q1로 바로 들어갑니다. 답변은 문항마다 녹음만 하고, <b>예상 점수(200점 만점)와 등급(NL~AL)은 Q11까지 끝난 뒤 결과 화면에서 한 번에</b> 나옵니다. 점수의 주 근거는 실제 발화 시간·발화 비율·음량이고, 전사문은 켰을 때만 22% 보조로 반영합니다. 점수는 결과 화면에서 직접 고칠 수 있고, 모든 기록은 이 브라우저에 저장됩니다.</p>
         </article>
       </div>
     </section>
@@ -230,44 +241,91 @@
   </div>
 </section>
 
-<!-- ============================ EXAM ============================ -->
-<section id="screen-exam" class="screen" aria-label="시험 진행">
-  <header class="exam-top">
-    <div class="exam-brand"><span class="brand-mark small">TS</span><span>TOEIC Speaking <em>Mock Test</em></span></div>
-    <div class="exam-counter" aria-live="polite">
-      <span>Question</span><b id="qNow">1</b><span>of 11</span>
-    </div>
-    <div class="exam-actions">
-      <span id="partChip" class="chip">Part 1 · 지문 읽기</span>
-      <button class="icon-btn" id="btnSound" title="음성 켜기/끄기" aria-label="음성 켜기/끄기">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z"/></svg>
-      </button>
-      <button class="ghost-btn" id="btnExit">나가기</button>
-    </div>
-  </header>
-  <div class="exam-progress"><div id="examBar"></div></div>
-
-  <main class="exam-main">
-    <div class="exam-stage" id="examStage"><!-- rendered --></div>
-
-    <aside class="exam-panel" id="examPanel">
-      <div class="panel-top">
-        <span id="phaseLabel" class="phase-label">준비 시간</span>
-        <span id="micBadge" class="mic-badge">MIC</span>
+<!-- ============================ MIC TEST ============================ -->
+<section id="screen-mictest" class="screen" aria-label="마이크 테스트">
+  <div class="mt-wrap">
+    <header class="mt-head">
+      <div>
+        <span class="mt-kicker">TOEIC Speaking Mock Test</span>
+        <h2>마이크 테스트</h2>
       </div>
-      <div class="ring-wrap">
-        <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
-          <circle class="ring-bg" cx="60" cy="60" r="52"></circle>
-          <circle id="ringFg" class="ring-fg" cx="60" cy="60" r="52"></circle>
-        </svg>
-        <div class="ring-text"><b id="timeLeft">00:45</b><span id="timeSub">준비</span></div>
+      <button class="ghost-btn" id="mtExit">나가기</button>
+    </header>
+
+    <div class="mt-grid">
+      <section class="mt-card mt-say">
+        <h3>아래 문장을 소리 내어 읽어 보세요</h3>
+        <p class="mt-sentence">This is a microphone test. Can you hear me clearly?</p>
+        <p class="mt-sub">말하는 동안 인식된 단어가 아래에 바로 쌓입니다. 한 문장을 끝까지 읽으면 대부분 5단어 이상 인식됩니다.</p>
+        <label class="mt-field">
+          <span>마이크 장치</span>
+          <select id="micSelect"><option value="">기본 마이크</option></select>
+        </label>
+        <div class="mt-meter" aria-hidden="true">
+          <i id="micLevel"></i>
+        </div>
+        <p class="mt-meter-cap" id="micMeterCap">입력 레벨 0%</p>
+        <div class="mt-actions">
+          <button class="btn ghost sm" id="micClear">지우고 다시</button>
+          <button class="btn ghost sm" id="micRetry">마이크 다시 연결</button>
+        </div>
+      </section>
+
+      <section class="mt-card mt-hear">
+        <div class="mt-hear-head">
+          <h3>인식된 단어</h3>
+          <span class="mt-count" id="micCount">0단어</span>
+        </div>
+        <div class="mt-transcript" id="micTranscript"><span class="mt-empty">아직 인식된 단어가 없습니다. 문장을 읽어 보세요.</span></div>
+        <p class="mt-status" id="micStatus">마이크를 준비하는 중…</p>
+        <label class="mt-toggle"><input type="checkbox" id="optStt"> 답변도 음성 인식으로 전사하기 (선택 · 기본은 녹음만)</label>
+        <p class="mt-note">스피커로 문제를 들으면 마이크가 그 소리를 같이 받아 인식이 흐려집니다. <b>이어폰·헤드셋</b> 사용을 권장합니다. 인식이 잘 안 되면 드롭다운에서 다른 마이크를 골라 보세요.</p>
+      </section>
+    </div>
+
+    <div class="mt-foot">
+      <p class="mt-foot-note" id="mtFootNote">문장을 읽으면 <b>마이크 테스트 완료하기</b>가 켜집니다.</p>
+      <div class="mt-foot-actions">
+        <button class="btn ghost" id="mtSkip">그냥 건너고 시험 시작</button>
+        <button class="btn primary lg" id="mtDone" disabled>마이크 테스트 완료하기</button>
       </div>
-      <canvas id="wave" width="640" height="120" aria-hidden="true"></canvas>
-      <p class="panel-hint" id="panelHint">질문을 확인하고 준비하세요.</p>
-      <p class="live-caption" id="liveCaption" hidden></p>
-      <button class="btn primary sm" id="btnSkip">준비 건너뛰기</button>
-    </aside>
-  </main>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ EXAM (actual test screen) ============================ -->
+<section id="screen-exam" class="screen exam-client" aria-label="시험 진행">
+  <div class="ex-stage-wrap">
+    <div class="ex-window">
+      <header class="ex-bar">
+        <span class="ex-q" id="exQ">Question 1 of 11</span>
+        <div class="ex-tools">
+          <button class="ex-vol" id="exVol" type="button" aria-label="볼륨">Volume
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z"/></svg>
+          </button>
+          <button class="ex-exit" id="btnExit" type="button">나가기</button>
+        </div>
+      </header>
+
+      <main class="ex-body" id="examStage"><!-- rendered --></main>
+
+      <footer class="ex-foot">
+        <div class="ex-timer" id="exTimer" hidden>
+          <div class="ex-timer-label" id="exTimerLabel">PREPARATION TIME</div>
+          <div class="ex-timer-val" id="timeLeft">00 : 00 : 45</div>
+        </div>
+        <div class="ex-status">
+          <span class="ex-rec" id="micBadge" hidden>● REC</span>
+          <span class="ex-hint" id="panelHint"></span>
+          <button class="ex-skip" id="btnSkip" type="button">준비 건너뛰기</button>
+          <span class="ex-phase" id="phaseLabel" hidden>준비 시간</span>
+          <span class="ex-phase" id="timeSub" hidden>PREPARE</span>
+        </div>
+      </footer>
+    </div>
+  </div>
+  <canvas id="wave" class="ex-wave" width="640" height="120" aria-hidden="true"></canvas>
+  <p class="ex-disclaimer">비공식 연습 도구 · 실제 시험 화면을 참고해 만든 자체 화면입니다</p>
 </section>
 
 <!-- ============================ RESULTS ============================ -->
@@ -335,12 +393,13 @@
   <button class="sb-stop" id="stopAll" type="button">⏹ 정지</button>
 </div>
 
-<script src="audio/manifest.js?v=20261211h"></script>
-<script src="data.js?v=20261211h"></script>
-<script src="part5-recent.js?v=20261211h"></script>
-<script src="bank-data.js?v=20261211h"></script>
-<script src="universal-data.js?v=20261211h"></script>
-<script src="grade.js?v=20261211h"></script>
-<script src="app.js?v=20261211h"></script>
+<script src="audio/manifest.js?v=20261212a"></script>
+<script src="data.js?v=20261212a"></script>
+<script src="sets-extra.js?v=20261212a"></script>
+<script src="part5-recent.js?v=20261212a"></script>
+<script src="bank-data.js?v=20261212a"></script>
+<script src="universal-data.js?v=20261212a"></script>
+<script src="grade.js?v=20261212a"></script>
+<script src="app.js?v=20261212a"></script>
 </body>
 </html>
