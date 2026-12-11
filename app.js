@@ -2993,7 +2993,7 @@
       const ptab = e.target.closest('[data-ptab]');
       if (ptab) { state.patternTab = ptab.dataset.ptab; renderPatterns(); }
 
-      /* ---- 만능문장 187 ---- */
+      /* ---- 만능문장 202 ---- */
       const utab = e.target.closest('[data-utab]');
       if (utab) { U.tab = utab.dataset.utab; U.idx = 0; U.stage = 'ask'; U.heard = ''; U.match = null; renderUniversal(); return; }
 
