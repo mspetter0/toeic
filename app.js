@@ -1488,7 +1488,7 @@
             '<div class="uq-texts"><p class="uq-ko">' + esc(it.ko) + '</p><p class="uq-en">' + esc(it.en) + '</p></div>' +
             '<div class="uq-actions">' +
             '<button class="mini-say" data-usay="' + id + '" aria-label="뜻과 문장 듣기">🔊</button>' +
-            '<button class="mini-say" data-urep="' + id + '" aria-label="영어 4회 반복">🔁4</button>' +
+            '<button class="mini-say" data-urep="' + id + '" aria-label="영어 4회 반복">🔁 4회</button>' +
             '<button class="uq-mark" data-umark="' + id + '" aria-label="외움 표시">' + (mark === 'known' ? '✓' : '○') + '</button>' +
             '</div></div>';
         }).join('');
