@@ -249,7 +249,7 @@ window.UNIVERSAL_SENTENCES = {
         },
         {
           title: "수강 안내 · 비용", items: [
-            { en: "You have to pay for the oil painting class.", ko: "유화 수업으로 20달러를 지불하셔야 해요." },
+            { en: "You have to pay $20 for the oil painting class.", ko: "유화 수업으로 20달러를 지불하셔야 해요." },
             { en: "It's $20.", ko: "그것은 20달러예요." },
             { en: "You should register by January 3rd.", ko: "1월 3일까지 등록하셔야 해요." },
             { en: "If you are a member, it's $20.", ko: "당신이 회원이라면 20달러예요." },

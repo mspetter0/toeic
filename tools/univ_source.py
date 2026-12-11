@@ -326,7 +326,7 @@ GROUPS = [
             ]),
             ('수강 안내 · 비용', [
                 ('유화 수업으로 20달러를 지불하셔야 해요.',
-                 'You have to pay for the oil painting class.'),
+                 'You have to pay $20 for the oil painting class.'),
                 ('그것은 20달러예요.',
                  "It's $20."),
                 ('1월 3일까지 등록하셔야 해요.',
