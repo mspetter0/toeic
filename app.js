@@ -14,12 +14,13 @@
   const KEY_SETTINGS = 'toeicSpeak.settings.v1';
   const KEY_BANK = 'toeicSpeak.bank.v1';
   const KEY_CUSTOM = 'toeicSpeak.bank.custom.v1';
+  const KEY_SCORES = 'toeicSpeak.scores.v1';
   const DBG = (name, extra) => { if (window.__TOEIC_DEBUG) (window.__dbg = window.__dbg || []).push(name + (extra ? ' ' + JSON.stringify(extra) : '')); };
   const dbgPhase = () => session ? session.phase : 'none';
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   const state = {
-    settings: { sound: true, hideQuestions: true },
+    settings: { sound: true, hideQuestions: true, grade: true },
     tts: { ok: false, voice: null, ready: false },
     mic: { stream: null, status: 'idle', error: null },
     audioCtx: null,
@@ -475,8 +476,13 @@
     const canvas = $('#wave');
     if (!canvas) return;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const w = canvas.clientWidth || 320;
-    const h = canvas.clientHeight || 48;
+    const w = canvas.clientWidth || 0;
+    const h = canvas.clientHeight || 0;
+    if (!w || !h || w < 8) {
+      /* 화면 전환 중 캔버스가 잠시 0px 이 되면 그리지 않고 넘어간다 */
+      state.waveRaf = session ? requestAnimationFrame(drawWave) : 0;
+      return;
+    }
     if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
@@ -495,6 +501,21 @@
       state.analyser.getByteFrequencyData(data);
     }
     const live = session && session.phase === 'answer';
+    /* 답변 중 마이크 음량(RMS)을 함께 기록 → 음성 인식이 없는 브라우저의 추정 채점 근거 */
+    if (live && state.analyser) {
+      try {
+        const td = new Uint8Array(state.analyser.fftSize);
+        state.analyser.getByteTimeDomainData(td);
+        let sq = 0;
+        let cnt = 0;
+        for (let i = 0; i < td.length; i += 4) {
+          const x = (td[i] - 128) / 128;
+          sq += x * x;
+          cnt++;
+        }
+        if (cnt) voiceSample(Math.sqrt(sq / cnt));
+      } catch (e) { /* ignore */ }
+    }
     const phaseColor = live ? '225,29,72' : '148,163,184';
     for (let i = 0; i < bars; i++) {
       let v = 0;
@@ -510,11 +531,11 @@
       const x = i * (bw + gap);
       const y = (h - bh) / 2;
       ctx2d.fillStyle = `rgba(${phaseColor},${live ? 0.85 : 0.5})`;
-      const r = Math.min(bw / 2, 2);
+      const r = Math.max(0, Math.min(bw / 2, 2));
       roundRect(ctx2d, x, y, bw, bh, r);
       ctx2d.fill();
     }
-    state.waveRaf = requestAnimationFrame(drawWave);
+    state.waveRaf = session ? requestAnimationFrame(drawWave) : 0;
   }
   function roundRect(c, x, y, w, h, r) {
     c.beginPath();
@@ -620,6 +641,159 @@
     if (!badge) return;
     badge.classList.toggle('live', !!on);
     badge.textContent = on ? 'REC' : (state.mic.status === 'ok' ? 'MIC' : 'MIC OFF');
+  }
+
+  /* =====================================================================
+     간이 채점 — 음성 인식(STT) 받아쓰기 + 마이크 음량(RMS) 기록
+       · 채점 계산 자체는 grade.js (window.TOEIC_GRADE) 의 순수 함수
+       · STT 가 없거나 막혀도 조용히 음량·시간 기반으로 넘어간다 (오류 금지)
+     ===================================================================== */
+  const GR = window.TOEIC_GRADE || null;
+  const SRClass = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  const STT = { avail: !!SRClass, supported: !!SRClass, rec: null, key: null, err: '', used: 0 };
+
+  function sttBag() {
+    if (!session) return {};
+    if (!session.stt) session.stt = {};
+    return session.stt;
+  }
+  function sttData(key) {
+    const bag = sttBag();
+    if (!bag[key]) bag[key] = { finals: [], interim: '', err: '', blocked: false, restarts: 0, started: false };
+    return bag[key];
+  }
+
+  function liveCaption(text) {
+    const el = $('#liveCaption');
+    if (!el) return;
+    if (!text) { el.hidden = true; el.textContent = ''; return; }
+    el.hidden = false;
+    el.textContent = '🎤 ' + text.slice(-110);
+  }
+
+  function sttStart(q) {
+    if (!SRClass || !state.settings.grade || !session) return;
+    if (!STT.avail) return;
+    const key = recordingKey(q);
+    sttStop(true);
+    const d = sttData(key);
+    d.finals = [];
+    d.interim = '';
+    d.err = '';
+    d.blocked = false;
+    d.restarts = 0;
+    STT.key = key;
+    let rec;
+    try {
+      rec = new SRClass();
+    } catch (e) {
+      STT.avail = false;
+      return;
+    }
+    try {
+      rec.lang = 'en-US';
+      rec.continuous = true;
+      rec.interimResults = true;
+      rec.maxAlternatives = 1;
+    } catch (e) { /* ignore */ }
+
+    rec.onresult = (ev) => {
+      const bag = sttData(key);
+      let interim = '';
+      try {
+        for (let i = ev.resultIndex || 0; i < ev.results.length; i++) {
+          const res = ev.results[i];
+          const txt = (res && res[0] && res[0].transcript) || '';
+          if (res && res.isFinal) { if (txt.trim()) bag.finals.push(txt.trim()); }
+          else interim += txt;
+        }
+      } catch (e) { /* ignore */ }
+      bag.interim = interim;
+      const all = (bag.finals.join(' ') + ' ' + interim).replace(/\s+/g, ' ').trim();
+      liveCaption(all);
+    };
+    rec.onerror = (ev) => {
+      const code = (ev && ev.error) || 'unknown';
+      const bag = sttData(key);
+      bag.err = code;
+      STT.err = code;
+      if (code === 'not-allowed' || code === 'service-not-allowed' || code === 'network' || code === 'audio-capture') {
+        bag.blocked = true;
+        STT.avail = false;
+        liveCaption('');
+      }
+    };
+    rec.onend = () => {
+      if (STT.rec !== rec) return;
+      STT.rec = null;
+      const bag = sttData(key);
+      /* 브라우저가 침묵으로 스스로 끊으면 답변 시간 안에서 다시 켠다 */
+      if (session && session.phase === 'answer' && STT.key === key && STT.avail && !bag.blocked && bag.restarts < 4) {
+        bag.restarts++;
+        setTimeout(() => {
+          if (session && session.phase === 'answer' && STT.key === key && !bag.blocked) {
+            try { rec.start(); STT.rec = rec; } catch (e) { /* ignore */ }
+          }
+        }, 160);
+      }
+    };
+    try {
+      rec.start();
+      STT.rec = rec;
+      STT.used++;
+      d.started = true;
+    } catch (e) {
+      d.err = 'start-failed';
+      STT.avail = false;
+      STT.rec = null;
+    }
+  }
+
+  function sttStop(silent) {
+    const rec = STT.rec;
+    STT.key = null;
+    if (!rec) return;
+    STT.rec = null;
+    try { rec.stop(); } catch (e) { /* ignore */ }
+    if (!silent) { /* nothing */ }
+  }
+
+  /* --- 마이크 음량 (RMS) 샘플링 ------------------------------------- */
+  function voiceStart(key) {
+    if (!session) return;
+    if (!session.voice) session.voice = {};
+    session.voiceCur = { key, frames: 0, voiced: 0, sum: 0, peak: 0, first: 0, last: 0 };
+    session.voice[key] = session.voiceCur;
+  }
+
+  function voiceSample(rms) {
+    const v = session && session.voiceCur;
+    if (!v) return;
+    const now = performance.now();
+    if (!v.first) v.first = now;
+    v.last = now;
+    v.frames++;
+    v.sum += rms;
+    if (rms > v.peak) v.peak = rms;
+    if (rms > 0.015) v.voiced++;
+  }
+
+  function voiceFinish() {
+    const s = session;
+    if (!s || !s.voiceCur) return null;
+    const v = s.voiceCur;
+    s.voiceCur = null;
+    const span = v.last && v.first ? (v.last - v.first) / 1000 : 0;
+    const voicedRatio = v.frames ? v.voiced / v.frames : 0;
+    return {
+      frames: v.frames,
+      voiced: v.voiced,
+      voicedRatio: Math.round(voicedRatio * 1000) / 1000,
+      voicedSec: Math.round(span * voicedRatio * 10) / 10,
+      span: Math.round(span * 10) / 10,
+      avgLevel: v.frames ? Math.round((v.sum / v.frames) * 1000) / 1000 : 0,
+      peak: Math.round(v.peak * 1000) / 1000
+    };
   }
 
   /* =====================================================================
@@ -965,6 +1139,7 @@
     }
 
     blocks.push(`<div class="item-foot">
+        <button class="state-btn practice" data-practice="${item.id}">🎙️ 이 문항으로 말해 보기 · 채점</button>
         <button class="state-btn hard ${st === 'hard' ? 'is-on' : ''}" data-state="hard" data-id="${item.id}">🤯 어려움</button>
         <button class="state-btn known ${st === 'known' ? 'is-on' : ''}" data-state="known" data-id="${item.id}">✅ 외움</button>
         ${item.custom ? `<button class="state-btn del" data-del="${item.id}">🗑 삭제</button>` : ''}
@@ -1201,6 +1376,280 @@
   }
 
   /* =====================================================================
+     만능문장 187 · 2026 최신판 — 스피킹 모드 · 테스트 모드
+     ===================================================================== */
+  const KEY_UNIV = 'toeicSpeak.univ.v1';
+  const U = { tab: 'speak', part: 0, idx: 0, stage: 'ask', heard: '', match: null, onlyWrong: false };
+  const USTT = { rec: null, text: '', active: false, timer: 0 };
+  let UMARKS = (function () {
+    try { return JSON.parse(localStorage.getItem(KEY_UNIV) || '{}') || {}; } catch (e) { return {}; }
+  })();
+  function saveUMarks() {
+    try { localStorage.setItem(KEY_UNIV, JSON.stringify(UMARKS)); } catch (e) { /* ignore */ }
+  }
+  function univAll() { return window.UNIVERSAL_FLAT || []; }
+  function univById(id) { return univAll().find((x) => x.id === id) || null; }
+  function univWrongCount() {
+    return Object.keys(UMARKS).filter(function (k) { return (UMARKS[k] || {}).status === 'wrong'; }).length;
+  }
+  function univKnownCount() {
+    return Object.keys(UMARKS).filter(function (k) { return (UMARKS[k] || {}).status === 'known'; }).length;
+  }
+  function univFiltered() {
+    let list = univAll();
+    if (U.part) list = list.filter(function (i) { return i.part === U.part; });
+    if (U.onlyWrong) list = list.filter(function (i) { return (UMARKS[i.id] || {}).status === 'wrong'; });
+    return list;
+  }
+
+  /* 한국어 뜻은 브라우저 음성 합성(ko-KR)으로, 영어 문장은 미리 만든 MP3 로 재생 */
+  function speakKorean(text, onend) {
+    let done = false;
+    let guard = 0;
+    const fin = function () { if (done) return; done = true; clearTimeout(guard); if (onend) onend(); };
+    if (!text || !synth || !state.settings.sound) return fin();
+    try {
+      stopSpeech();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'ko-KR';
+      u.rate = 1;
+      const ko = (synth.getVoices() || []).find(function (v) { return /^ko/i.test(v.lang || ''); });
+      if (ko) u.voice = ko;
+      u.onend = fin;
+      u.onerror = fin;
+      guard = setTimeout(fin, Math.max(1800, text.length * 190));
+      synth.speak(u);
+    } catch (e) { fin(); }
+  }
+
+  function univPlay(item, times) {
+    if (!item) return;
+    if (!state.settings.sound) enableSound(true);
+    const n = Math.max(1, times || 1);
+    const steps = [];
+    for (let i = 0; i < n; i++) steps.push({ text: item.en, gap: i < n - 1 ? 480 : 0 });
+    speakKorean(item.ko, function () { playSteps(steps, null); });
+  }
+
+  function univEnOnly(item) {
+    if (!item) return;
+    if (!state.settings.sound) enableSound(true);
+    playSteps([{ text: item.en, gap: 0 }], null);
+  }
+
+  function markUniv(id, status) {
+    if (!id) return;
+    if (status === 'clear') delete UMARKS[id];
+    else UMARKS[id] = { status: status, at: new Date().toISOString() };
+    saveUMarks();
+    const np = $('#univProgress');
+    if (np) np.innerHTML = univProgressHTML();
+  }
+
+  function univProgressHTML() {
+    return '<span>외움 <b>' + univKnownCount() + '</b>/' + univAll().length + '</span>' +
+      '<span class="up-wrong">🤔 다시 연습 <b>' + univWrongCount() + '</b></span>';
+  }
+
+  function renderUniversal() {
+    const all = univAll();
+    const pill = $('#univPill');
+    if (pill) pill.textContent = all.length + '문장 · 2026';
+    $$('#univTabs .seg-tab').forEach(function (b) { b.classList.toggle('is-on', b.dataset.utab === U.tab); });
+    const parts = [0, 2, 3, 4, 5].map(function (p) {
+      const n = p ? all.filter(function (i) { return i.part === p; }).length : all.length;
+      return '<button class="part-chip ' + (U.part === p ? 'is-on' : '') + '" data-upart="' + p + '">' +
+        (p ? 'Part ' + p : '전체') + '<b class="pc-count">' + n + '</b></button>';
+    }).join('');
+    $('#univParts').innerHTML = parts +
+      '<button class="part-chip wrong ' + (U.onlyWrong ? 'is-on' : '') + '" data-uwrong="' + (U.onlyWrong ? 0 : 1) + '">' +
+      '🤔 다시 연습<b class="pc-count">' + univWrongCount() + '</b></button>';
+    $('#univProgress').innerHTML = univProgressHTML();
+    const note = $('#univNote');
+    if (note) note.textContent = (window.UNIVERSAL_SENTENCES || {}).note || '';
+    if (U.tab === 'speak') renderUnivSpeak(); else renderUnivTest();
+  }
+
+  /* --- 스피킹(반복) 모드 --------------------------------------------- */
+  function renderUnivSpeak() {
+    const body = $('#univBody');
+    const groups = (window.UNIVERSAL_SENTENCES || {}).groups || [];
+    let html = '';
+    let total = 0;
+    groups.forEach(function (g) {
+      if (U.part && g.part !== U.part) return;
+      const themes = g.themes.map(function (t, ti) {
+        const items = t.items.map(function (it, ii) {
+          const id = g.key + '-' + ti + '-' + ii;
+          if (U.onlyWrong && (UMARKS[id] || {}).status !== 'wrong') return '';
+          total++;
+          const mark = (UMARKS[id] || {}).status;
+          return '<div class="uq-item ' + (mark ? 'is-' + mark : '') + '" data-uid="' + id + '">' +
+            '<div class="uq-texts"><p class="uq-ko">' + esc(it.ko) + '</p><p class="uq-en">' + esc(it.en) + '</p></div>' +
+            '<div class="uq-actions">' +
+            '<button class="mini-say" data-usay="' + id + '" aria-label="뜻과 문장 듣기">🔊</button>' +
+            '<button class="mini-say" data-urep="' + id + '" aria-label="영어 4회 반복">🔁4</button>' +
+            '<button class="uq-mark" data-umark="' + id + '" aria-label="외움 표시">' + (mark === 'known' ? '✓' : '○') + '</button>' +
+            '</div></div>';
+        }).join('');
+        if (!items.trim()) return '';
+        return '<div class="uq-theme"><h4>' + esc(t.title) + '</h4><div class="uq-items">' + items + '</div></div>';
+      }).join('');
+      if (!themes.trim()) return;
+      html += '<section class="uq-group"><div class="uq-head"><span class="uq-part">PART ' + g.part + '</span>' +
+        '<b>' + esc(g.title.replace(/^Part \d+ · /, '')) + '</b><em>' + esc(g.subtitle) + '</em></div>' +
+        '<div class="uq-themes">' + themes + '</div></section>';
+    });
+    if (!total) {
+      body.innerHTML = '<p class="bank-empty">문장이 없습니다. 필터를 바꾸거나 테스트 모드에서 틀린 문장을 만들어 보세요.</p>';
+      return;
+    }
+    body.innerHTML = html;
+  }
+
+  /* --- 테스트 모드 --------------------------------------------------- */
+  function renderUnivTest() {
+    const body = $('#univBody');
+    const list = univFiltered();
+    if (!list.length) {
+      body.innerHTML = '<div class="quiz-card empty"><b>연습할 문장이 없습니다</b><p>‘틀린 문장만’ 필터를 끄면 전체 문장으로 돌아갑니다.</p>' +
+        '<button class="btn ghost sm" data-uwrong="0">전체 문장 보기</button></div>';
+      return;
+    }
+    if (U.idx >= list.length) U.idx = 0;
+    if (U.idx < 0) U.idx = list.length - 1;
+    const it = list[U.idx];
+    const mark = (UMARKS[it.id] || {}).status || '';
+    const partName = (PART_INFO[it.part] || {}).ko || '';
+    const isAsk = U.stage === 'ask';
+    body.innerHTML = `
+      <div class="quiz-card">
+        <div class="quiz-meta">
+          <span class="quiz-no">Q ${U.idx + 1} / ${list.length}</span>
+          <span class="quiz-part">Part ${it.part} · ${partName}</span>
+          <span class="quiz-theme">${esc(it.theme)}</span>
+          ${mark === 'wrong' ? '<span class="quiz-badge wrong">다시 연습</span>' : mark === 'known' ? '<span class="quiz-badge known">외움</span>' : ''}
+        </div>
+        <p class="quiz-ko">${esc(it.ko)}</p>
+        <div class="quiz-askline">이 뜻을 영어로 말해 보세요.</div>
+        ${isAsk ? `
+          ${U.heard ? '<p class="quiz-heard">🎤 ' + esc(U.heard) + '</p>' : ''}
+          <div class="quiz-actions">
+            <button class="btn primary" data-uquiz="stt">🎤 말하고 확인</button>
+            <button class="btn ghost" data-uquiz="reveal">정답 보기</button>
+          </div>
+          <p class="quiz-hint">${SRClass && STT.avail ? '마이크에 대고 영어로 말하면 받아 적어 일치율을 확인합니다.' : '이 브라우저는 음성 인식을 쓸 수 없습니다. 말해 본 뒤 정답을 보고 직접 체크하세요.'}</p>
+        ` : `
+          <div class="quiz-answer">
+            <div class="qa-label">정답 문장</div>
+            <p class="qa-en">${esc(it.en)}</p>
+            ${U.heard ? '<p class="quiz-heard">🎤 내가 말한 것: ' + esc(U.heard) + '</p>' : ''}
+            ${U.match != null ? '<p class="quiz-match ' + (U.match >= 60 ? 'ok' : 'no') + '">일치율 ' + U.match + '% · ' + (U.match >= 60 ? '잘 말했어요!' : '조금 더 또렷하게 다시 말해 보세요.') + '</p>' : ''}
+          </div>
+          <div class="quiz-actions">
+            <button class="btn ghost sm" data-uquiz="again">🔊 듣기</button>
+            <button class="btn ghost sm" data-uquiz="again4">🔁 4회 반복</button>
+            <button class="btn sm ok" data-uquiz="ok">✓ 맞았어요</button>
+            <button class="btn sm no" data-uquiz="no">✗ 다시 연습</button>
+          </div>
+        `}
+        <div class="quiz-nav">
+          <button class="btn ghost sm" data-uquiz="prev" ${U.idx === 0 ? 'disabled' : ''}>← 이전</button>
+          <button class="btn ghost sm" data-uquiz="next">다음 →</button>
+        </div>
+      </div>`;
+  }
+
+  function univQuizStep(dir) {
+    const list = univFiltered();
+    if (!list.length) return;
+    U.idx = Math.max(0, Math.min(list.length - 1, U.idx + dir));
+    U.stage = 'ask';
+    U.heard = '';
+    U.match = null;
+    renderUnivTest();
+  }
+
+  function univSttStop() {
+    clearTimeout(USTT.timer);
+    const rec = USTT.rec;
+    USTT.rec = null;
+    USTT.active = false;
+    if (rec) { try { rec.stop(); } catch (e) { /* ignore */ } }
+  }
+
+  function univSttCheck(it) {
+    if (!SRClass) { toast('이 브라우저는 음성 인식을 지원하지 않습니다. 정답을 보고 체크해 주세요.'); return; }
+    if (!STT.avail) { toast('음성 인식이 차단되었습니다. 정답을 보고 체크해 주세요.'); return; }
+    univSttStop();
+    U.heard = '';
+    U.match = null;
+    U.stage = 'ask';
+    const card = document.querySelector('.quiz-card');
+    let heardEl = document.querySelector('.quiz-heard');
+    if (!heardEl && card) {
+      heardEl = document.createElement('p');
+      heardEl.className = 'quiz-heard';
+      card.appendChild(heardEl);
+    }
+    if (heardEl) heardEl.textContent = '🎤 듣는 중… 영어로 말해 보세요.';
+    let rec;
+    try { rec = new SRClass(); } catch (e) { toast('음성 인식을 시작하지 못했습니다.'); return; }
+    rec.lang = 'en-US';
+    rec.continuous = true;
+    rec.interimResults = true;
+    rec.maxAlternatives = 1;
+    USTT.text = '';
+    const finish = function () {
+      if (!USTT.active) return;
+      USTT.active = false;
+      clearTimeout(USTT.timer);
+      USTT.rec = null;
+      const heard = USTT.text.trim();
+      U.heard = heard;
+      if (!heard) {
+        toast('말소리를 인식하지 못했습니다. 다시 시도하거나 정답을 확인해 보세요.');
+        renderUnivTest();
+        return;
+      }
+      const toks = (GR ? GR.text.toks(heard) : []);
+      const ref = (GR ? GR.text.toks(it.en) : []);
+      const hit = GR ? GR.text.lcsHit(toks, ref) : 0;
+      U.match = Math.round(100 * hit / Math.max(1, ref.length));
+      U.stage = 'answer';
+      renderUnivTest();
+    };
+    rec.onresult = function (ev) {
+      let interim = '';
+      try {
+        for (let i = ev.resultIndex || 0; i < ev.results.length; i++) {
+          const r = ev.results[i];
+          const t = (r && r[0] && r[0].transcript) || '';
+          if (r && r.isFinal) USTT.text += ' ' + t;
+          else interim += t;
+        }
+      } catch (e) { /* ignore */ }
+      const live = (USTT.text + ' ' + interim).replace(/\s+/g, ' ').trim();
+      if (heardEl) heardEl.textContent = '🎤 ' + live;
+    };
+    rec.onerror = function (ev) {
+      const code = (ev && ev.error) || '';
+      if (code === 'not-allowed' || code === 'service-not-allowed' || code === 'network') {
+        STT.avail = false;
+        STT.err = code;
+      }
+    };
+    rec.onend = finish;
+    try {
+      rec.start();
+      USTT.rec = rec;
+      USTT.active = true;
+      USTT.timer = setTimeout(function () { univSttStop(); finish(); }, 7000);
+    } catch (e) {
+      toast('음성 인식을 시작하지 못했습니다.');
+    }
+  }
+  /* =====================================================================
      HOME RENDER
      ===================================================================== */
   function renderHome() {
@@ -1254,6 +1703,13 @@
     return '<div class="ov-mic"><span class="dot"></span> 시작을 누르면 마이크 권한을 요청합니다</div>';
   }
 
+  function gradeLineHTML() {
+    if (!state.settings.grade) return '<div class="ov-grade off"><span class="dot"></span> 자동 채점 꺼짐 · 발화 시간으로 추정합니다 (결과에서 직접 조정)</div>';
+    if (!SRClass) return '<div class="ov-grade off"><span class="dot"></span> 이 브라우저는 음성 인식이 없습니다 · 발화 시간·음량으로 추정 채점합니다</div>';
+    if (!STT.avail) return '<div class="ov-grade off"><span class="dot"></span> 음성 인식이 차단되었습니다 · 발화 시간·음량으로 추정 채점합니다</div>';
+    return '<div class="ov-grade ok"><span class="dot"></span> 음성 인식으로 내가 한 말까지 채점합니다 (Chrome·Edge 권장)</div>';
+  }
+
   function setIntroHTML(set) {
     return `
       <span class="ov-kicker">${set.label} · 실전 모의고사</span>
@@ -1264,9 +1720,11 @@
         <li><span class="k">구성</span><span class="v">낭독 2 · 사진 2 · 듣고 답하기 3 · 표 3 · 의견 1</span></li>
         <li><span class="k">진행</span><span class="v">준비 → 비프음 → 자동 답변 시작</span></li>
       </ul>
-      <div class="ov-note">Part 3·4의 질문은 화면에 나오지 않고 음성으로만 재생됩니다. 소리를 켜고 이어폰을 착용하세요. 답변은 문항별로 녹음되어 결과에서 다시 들을 수 있습니다.</div>
+      <div class="ov-note">Part 3·4의 질문은 화면에 나오지 않고 음성으로만 재생됩니다. 소리를 켜고 이어폰을 착용하세요. 답변은 문항별로 녹음되어 결과에서 다시 들을 수 있습니다.<br><b>답변이 끝나면 예상 점수(200점 만점)와 등급을 채점해 결과 화면에 보여 주고, 「내 점수 기록」에 자동 저장합니다.</b></div>
       <label class="ov-toggle"><input type="checkbox" id="optHide" ${state.settings.hideQuestions ? 'checked' : ''}> Part 3·4 질문을 화면에 표시하지 않음 (실전 동일)</label>
+      <label class="ov-toggle"><input type="checkbox" id="optGrade" ${state.settings.grade ? 'checked' : ''}> 답변 자동 채점 (음성 인식 사용 · Chrome·Edge 권장)</label>
       ${micLineHTML()}
+      ${gradeLineHTML()}
       <div class="ov-actions">
         <button class="btn ghost" id="ovCancel">취소</button>
         <button class="btn primary" id="ovStart">시작하기</button>
@@ -1277,6 +1735,13 @@
     openOverlay(setIntroHTML(set));
     $('#ovCancel').addEventListener('click', () => closeOverlay());
     $('#optHide').addEventListener('change', (e) => { state.settings.hideQuestions = e.target.checked; saveSettings(); });
+    const optGrade = $('#optGrade');
+    if (optGrade) optGrade.addEventListener('change', (e) => {
+      state.settings.grade = e.target.checked;
+      saveSettings();
+      const line = document.querySelector('.ov-grade');
+      if (line) line.outerHTML = gradeLineHTML();
+    });
     $('#ovStart').addEventListener('click', async (e) => {
       const btn = e.currentTarget;
       btn.disabled = true;
@@ -1584,7 +2049,7 @@
     s.answerStart = 0;
     setMicLive(false);
 
-    if (q.part === 4 && !s.tableRead[q.tableId]) {
+    if (q.part === 4 && !s.tableRead[q.tableId] && s.mode !== 'practice') {
       s.tableRead[q.tableId] = true;
       return runTable(q);
     }
@@ -1623,9 +2088,11 @@
       runPrep(q);
     };
 
-    const lines = q.repeat && q.repeat > 1
-      ? [`Question ${q.n}. ${q.speak}`, `Question ${q.n} again. ${q.speak}`]
-      : [`Question ${q.n}. ${q.speak}`];
+    const lines = (s.mode === 'practice' && q.speak)
+      ? [q.speak]
+      : (q.repeat && q.repeat > 1
+        ? [`Question ${q.n}. ${q.speak}`, `Question ${q.n} again. ${q.speak}`]
+        : [`Question ${q.n}. ${q.speak}`]);
     if (canSpeak(lines[0])) {
       speakSequence(lines, advance);
       setTimeout(advance, q.repeat && q.repeat > 1 ? 24000 : 13000);
@@ -1700,6 +2167,8 @@
       beep();
       s.answerStart = performance.now();
       startRec(q);
+      voiceStart(recordingKey(q));
+      sttStart(q);
       $('#panelHint').textContent = q.answer >= 30 ? '답변이 녹음되고 있습니다. 시간 안에 이유와 예시까지 말해 보세요.' : '답변이 녹음되고 있습니다. 짧고 또렷하게 핵심부터 말하세요.';
       startCountdown('answer', q.answer, () => finishAnswer(true));
     };
@@ -1718,7 +2187,14 @@
     s.gen++;
     cancelAnimationFrame(s.raf);
     const dur = s.answerStart ? Math.min(q.answer, (performance.now() - s.answerStart) / 1000) : q.answer;
-    if (q) s.answers[recordingKey(q)] = { seconds: Math.round(dur) };
+    const key = q ? recordingKey(q) : '';
+    if (q) s.answers[key] = { seconds: Math.round(dur), exact: Math.round(dur * 10) / 10 };
+    /* 채점 근거 보관: 마이크 음량 · 받아쓴 텍스트 */
+    const vsum = voiceFinish();
+    if (key && vsum) s.voice[key] = vsum;
+    if (key) sttData(key);
+    sttStop();
+    liveCaption('');
     stopRec();
     stopSpeech();
     setPanelPhase('between');
@@ -1763,12 +2239,15 @@
   function finishExam() {
     const s = session;
     if (!s) return;
+    sttStop();
     const snapshot = {
       mode: s.mode,
       set: s.set,
       items: s.items,
       recordings: s.recordings,
       answers: Object.assign({}, s.answers),
+      stt: s.stt || {},
+      voice: s.voice || {},
       elapsed: Math.round((performance.now() - s.startedAt) / 1000)
     };
     clearTimeout(s.autoNext);
@@ -1784,17 +2263,126 @@
   }
 
   /* =====================================================================
-     RESULTS
+     RESULTS — 점수 · 채점 상세 · 점수 기록
      ===================================================================== */
+  let RESULT = null;
+
+  const GRADE_LIST = ['AH', 'AM', 'AL', 'IH', 'IM3', 'IM2', 'IM1', 'IL', 'NH', 'NM', 'NL'];
+
+  function fmtDate(iso) {
+    const d = new Date(iso);
+    if (!isFinite(d.getTime())) return '';
+    return d.getFullYear() + '.' + pad(d.getMonth() + 1) + '.' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+  }
+  function fmtShort(iso) {
+    const d = new Date(iso);
+    if (!isFinite(d.getTime())) return '';
+    return pad(d.getMonth() + 1) + '/' + pad(d.getDate());
+  }
+  function gradeChip(g) {
+    return '<em class="gchip" data-g="' + esc(g) + '">' + esc(g) + '</em>';
+  }
+  function gradeOptions(manual, current) {
+    if (!GR) return '';
+    return '<option value="auto"' + (manual ? '' : ' selected') + '>자동</option>' +
+      GRADE_LIST.map((g) => '<option value="' + g + '"' + (manual && g === current ? ' selected' : '') + '>' + g + '</option>').join('');
+  }
+
+  function partBarsHTML(parts, counts) {
+    const keys = Object.keys(parts || {}).sort(function (a, b) { return Number(a) - Number(b); });
+    if (!keys.length) return '<p class="sp-parts-empty">파트별 점수가 없습니다.</p>';
+    return keys.map(function (p) {
+      const v = parts[p];
+      const n = (counts && counts[p]) || 0;
+      return '<div class="sp-bar" title="Part ' + p + ' ' + v + '점 · ' + n + '문항">' +
+        '<span class="spb-label">Part ' + p + '<em>' + n + '문항</em></span>' +
+        '<b>' + v + '</b>' +
+        '<span class="spb-track"><i style="width:' + v + '%"></i></span></div>';
+    }).join('');
+  }
+
+  function methodNote(g) {
+    if (g.method === 'stt') return '음성 인식 채점 · 내가 한 말을 받아 적어 분석했습니다';
+    if (g.method === 'mixed') return '음성 인식 + 음량·시간 혼합 채점';
+    if (g.method === 'level') return '음성 인식 미지원·차단 · 음량과 발화 시간으로 추정';
+    return '마이크 없이 진행 · 실제 답변 시간으로만 추정';
+  }
+
+  function scorePanelHTML(g) {
+    const tier = GR ? GR.tierOf(g.grade) : 'mid';
+    return `
+      <section class="score-panel" data-tier="${tier}">
+        <div class="sp-main">
+          <div class="sp-score">
+            <span class="sp-kicker">예상 점수</span>
+            <div class="sp-num"><b id="spTotal">${g.total}</b><span>/ 200</span></div>
+          </div>
+          <div class="sp-grade">
+            <span class="grade-chip" id="spGrade">${esc(g.grade)}</span>
+            <em id="spGradeDesc">${GR ? esc(GR.descOf(g.grade)) : ''}</em>
+          </div>
+          <div class="sp-method"><span class="dot"></span>${esc(methodNote(g))}</div>
+        </div>
+        <div class="sp-parts" id="spParts">${partBarsHTML(g.parts, g.counts)}</div>
+        <div class="sp-controls">
+          <div class="spc-row">
+            <label class="spc-field"><span>총점</span><input type="number" id="spInput" min="0" max="200" step="1" inputmode="numeric" value="${g.total}"></label>
+            <input type="range" id="spRange" min="0" max="200" step="1" value="${g.total}" aria-label="총점 조정">
+            <label class="spc-field sel"><span>등급</span><select id="spGradeSel">${gradeOptions(false, g.grade)}</select></label>
+          </div>
+          <div class="spc-row second">
+            <input type="text" id="spMemo" maxlength="60" placeholder="한 줄 메모 (예: Part 3 이유 2개 연습)" autocomplete="off">
+            <button class="btn primary sm" id="spSave">기록 저장</button>
+          </div>
+          <p class="sp-note" id="spSavedNote">불러오는 중…</p>
+        </div>
+        <p class="sp-warn">${GR ? esc(GR.meta.note) : ''} 점수는 아래에서 <b>직접 고칠 수 있고</b>, 고친 값이 그대로 기록에 저장됩니다.</p>
+      </section>`;
+  }
+
+  function metricBarsHTML(g) {
+    const m = g.metrics || {};
+    const rows = [
+      ['유창성', m.fluency],
+      ['핵심어', m.keyword],
+      ['완성도', m.completion],
+      [g.part === 1 ? '낭독 일치' : '패턴', m.pattern]
+    ];
+    return rows.map(function (r) {
+      const v = r[1];
+      if (v == null) return '<div class="rgm na"><span>' + r[0] + '</span><i><b></b></i><b>–</b></div>';
+      return '<div class="rgm"><span>' + r[0] + '</span><i><b style="width:' + v + '%"></b></i><b>' + v + '</b></div>';
+    }).join('');
+  }
+
+  function methodChip(g) {
+    if (g.method === 'stt') return '<span class="rg-method stt">음성 인식</span>';
+    if (g.method === 'manual') return '<span class="rg-method manual">직접 조정</span>';
+    if (g.method === 'level') return '<span class="rg-method level">음량·시간 추정</span>';
+    return '<span class="rg-method time">시간 추정</span>';
+  }
+
   function renderResults(snap) {
     const multi = snap.mode === 'exam';
     $('#resultTitle').textContent = multi ? '모의고사 결과' : '연습 결과';
     $('#resultPill').textContent = multi ? snap.set.label : (snap.items[0] ? 'Q' + snap.items[0].n : '');
 
+    const graded = GR ? GR.gradeSession(snap) : null;
+    RESULT = {
+      snap: snap,
+      graded: graded,
+      recordId: '',
+      at: new Date().toISOString(),
+      total: graded ? graded.total : 0,
+      grade: graded ? graded.grade : '',
+      memo: '',
+      manualGrade: false
+    };
+
     const recorded = snap.items.filter((q) => snap.recordings[recordingKey(q)]).length;
     const totalSec = Object.values(snap.answers).reduce((a, b) => a + (b.seconds || 0), 0);
 
-    $('#resultHero').innerHTML = `
+    $('#resultHero').innerHTML = (graded ? scorePanelHTML(graded) : '') + `
       <div class="result-summary">
         <div>
           <h3>${multi ? snap.set.label + ' · ' + snap.set.title : snap.items[0].label}</h3>
@@ -1808,31 +2396,39 @@
         </div>
       </div>`;
 
+    const gmap = {};
+    if (graded) graded.items.forEach((it) => { gmap[it.key] = it; });
+
     const groups = {};
     snap.items.forEach((q) => { (groups[q.part] = groups[q.part] || []).push(q); });
 
     const body = Object.keys(groups).sort().map((part) => {
       const qs = groups[part];
+      const gp = graded && graded.parts[part] != null ? `<span class="pg-score">평균 ${graded.parts[part]}점</span>` : '';
       return `
         <section class="part-group">
           <div class="part-group-head">
             <strong>Part ${part} · ${PART_INFO[part].ko}</strong>
             <span>${qs.length}문항 · ${PART_INFO[part].instruction}</span>
+            ${gp}
           </div>
-          ${qs.map((q) => resultCard(q, snap)).join('')}
+          ${qs.map((q) => resultCard(q, snap, gmap[recordingKey(q)])).join('')}
         </section>`;
     }).join('');
 
     $('#resultList').innerHTML = body + `
       <div class="result-actions">
-        <button class="btn primary" id="retryBtn">같은 세트 다시 풀기</button>
+        <button class="btn primary" id="retryBtn">${multi ? '같은 세트 다시 풀기' : '이 문항 다시 하기'}</button>
+        <button class="btn ghost" id="myScoresBtn">내 점수 기록</button>
         <button class="btn ghost" id="bankBtn">문제은행에서 복습</button>
         <button class="btn ghost" id="homeBtn">홈으로</button>
       </div>`;
 
     $('#retryBtn').addEventListener('click', () => {
-      startSession({ mode: 'exam', set: snap.set, items: snap.items });
+      if (multi) startSession({ mode: 'exam', set: snap.set, items: snap.items });
+      else startSession({ mode: 'practice', set: snap.set, items: snap.items });
     });
+    $('#myScoresBtn').addEventListener('click', () => openScores());
     $('#bankBtn').addEventListener('click', () => { openBank(5); });
     $('#homeBtn').addEventListener('click', () => showScreen('screen-home'));
 
@@ -1851,6 +2447,269 @@
         setBtnPlaying(btn, true);
       });
     });
+
+    bindScorePanel();
+    if (graded) syncRecord(false);
+  }
+
+  /* ---------------- 점수 조정 · 자동 저장 ---------------- */
+  function bindScorePanel() {
+    const input = $('#spInput');
+    const range = $('#spRange');
+    const sel = $('#spGradeSel');
+    const memo = $('#spMemo');
+    const save = $('#spSave');
+    if (!input || !range) return;
+    const debounce = () => {
+      clearTimeout(RESULT._saveT);
+      RESULT._saveT = setTimeout(() => syncRecord(false), 320);
+    };
+    input.addEventListener('input', () => {
+      const v = Math.max(0, Math.min(200, Math.round(Number(input.value) || 0)));
+      range.value = String(v);
+      setResultTotal(v);
+      debounce();
+    });
+    range.addEventListener('input', () => {
+      const v = Number(range.value);
+      input.value = String(v);
+      setResultTotal(v);
+      debounce();
+    });
+    if (sel) sel.addEventListener('change', () => {
+      if (sel.value === 'auto') {
+        RESULT.manualGrade = false;
+        setResultTotal(RESULT.total);
+      } else {
+        RESULT.manualGrade = true;
+        RESULT.grade = sel.value;
+        paintGrade();
+      }
+      debounce();
+    });
+    if (memo) memo.addEventListener('input', () => { RESULT.memo = memo.value.slice(0, 60); debounce(); });
+    if (save) save.addEventListener('click', () => { syncRecord(true); toast('점수 기록에 저장했습니다.'); });
+  }
+
+  function paintGrade() {
+    const chip = $('#spGrade');
+    if (chip) chip.textContent = RESULT.grade;
+    const desc = $('#spGradeDesc');
+    if (desc && GR) desc.textContent = GR.descOf(RESULT.grade);
+    const panel = document.querySelector('.score-panel');
+    if (panel && GR) panel.dataset.tier = GR.tierOf(RESULT.grade);
+  }
+
+  function setResultTotal(v) {
+    if (!RESULT) return;
+    RESULT.total = Math.max(0, Math.min(200, Math.round(v)));
+    if (!RESULT.manualGrade && GR) RESULT.grade = GR.gradeOf(RESULT.total);
+    const t = $('#spTotal');
+    if (t) t.textContent = RESULT.total;
+    const sel = $('#spGradeSel');
+    if (sel) sel.value = RESULT.manualGrade ? RESULT.grade : 'auto';
+    paintGrade();
+  }
+
+  function recalcParts() {
+    if (!RESULT || !RESULT.graded) return {};
+    const bag = {};
+    RESULT.graded.items.forEach((it) => { (bag[it.part] = bag[it.part] || []).push(it.score); });
+    const parts = {};
+    Object.keys(bag).forEach((p) => { parts[p] = Math.round(bag[p].reduce((a, b) => a + b, 0) / bag[p].length); });
+    RESULT.graded.parts = parts;
+    return parts;
+  }
+
+  function updateQuestionScore(key, v) {
+    if (!RESULT || !RESULT.graded) return;
+    const it = RESULT.graded.items.find((x) => x.key === key);
+    if (!it) return;
+    it.score = Math.max(0, Math.min(100, Math.round(v)));
+    it.method = 'manual';
+    it.manual = true;
+    const card = document.querySelector('.r-grade[data-gkey="' + key + '"]');
+    if (card) {
+      card.classList.add('is-adjusted');
+      const sc = card.querySelector('[data-score-for="' + key + '"]');
+      if (sc) sc.textContent = it.score;
+      const chip = card.querySelector('.rg-method');
+      if (chip) { chip.className = 'rg-method manual'; chip.textContent = '직접 조정'; }
+    }
+    const parts = recalcParts();
+    const holder = $('#spParts');
+    if (holder) holder.innerHTML = partBarsHTML(parts, RESULT.graded.counts);
+    const total = Math.round(RESULT.graded.items.reduce((a, b) => a + b.score, 0) / Math.max(1, RESULT.graded.items.length) * 2);
+    setResultTotal(total);
+    const inp = $('#spInput');
+    if (inp) inp.value = String(total);
+    const rng = $('#spRange');
+    if (rng) rng.value = String(total);
+    clearTimeout(RESULT._saveT);
+    RESULT._saveT = setTimeout(() => syncRecord(false), 320);
+  }
+
+  /* ---------------- 점수 기록 저장소 ---------------- */
+  let SCORES = (function () {
+    try {
+      const arr = JSON.parse(localStorage.getItem(KEY_SCORES) || '[]');
+      const list = Array.isArray(arr) ? arr.filter((r) => r && r.id && typeof r.total === 'number') : [];
+      list.sort(function (a, b) { return String(b.at || '').localeCompare(String(a.at || '')); });
+      return list;
+    } catch (e) { return []; }
+  })();
+
+  function persistScores() {
+    try { localStorage.setItem(KEY_SCORES, JSON.stringify(SCORES.slice(0, 60))); } catch (e) { /* ignore */ }
+  }
+
+  function buildRecord() {
+    if (!RESULT) return null;
+    const snap = RESULT.snap;
+    const first = snap.items[0] || {};
+    const setName = snap.mode === 'exam'
+      ? (snap.set.label + ' · ' + (snap.set.title || ''))
+      : ('단독 연습 · ' + (first.label || 'Q' + first.n));
+    return {
+      id: RESULT.recordId || ('sc' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)),
+      at: RESULT.at || new Date().toISOString(),
+      mode: snap.mode,
+      setName: setName,
+      setLabel: snap.mode === 'exam' ? snap.set.label : '연습',
+      total: RESULT.total,
+      grade: RESULT.grade,
+      parts: Object.assign({}, RESULT.graded ? RESULT.graded.parts : {}),
+      counts: Object.assign({}, RESULT.graded ? RESULT.graded.counts : {}),
+      method: RESULT.graded ? RESULT.graded.method : 'time',
+      memo: RESULT.memo || '',
+      n: snap.items.length
+    };
+  }
+
+  function syncRecord(explicit) {
+    if (!RESULT) return;
+    const rec = buildRecord();
+    if (!rec) return;
+    const idx = SCORES.findIndex((x) => x.id === rec.id);
+    if (idx >= 0) SCORES[idx] = rec;
+    else SCORES.unshift(rec);
+    persistScores();
+    RESULT.recordId = rec.id;
+    const note = $('#spSavedNote');
+    if (note) note.textContent = '✓ 내 점수 기록에 저장됨 · ' + fmtDate(rec.at) + (explicit ? '' : ' · 수정하면 다시 저장됩니다');
+    renderHomeScores();
+    if ($('#screen-scores').classList.contains('is-active')) renderScores();
+  }
+
+  /* ---------------- 홈 · 기록 화면 ---------------- */
+  function renderHomeScores() {
+    const el = $('#homeScores');
+    if (!el) return;
+    if (!SCORES.length) {
+      el.innerHTML = '<div class="hs-empty">아직 기록이 없습니다. 모의고사를 마치면 <b>예상 점수(200점 만점)와 등급</b>이 자동으로 저장되고, 여기에서 최근 점수·최고 점수를 바로 볼 수 있습니다.</div>';
+      return;
+    }
+    const totals = SCORES.map((r) => r.total);
+    const best = Math.max.apply(null, totals);
+    const recent = SCORES[0];
+    const rows = SCORES.slice(0, 3).map((r) => `
+      <div class="hs-row">
+        <span class="hs-date">${fmtShort(r.at)}</span>
+        <span class="hs-set">${esc(r.mode === 'exam' ? (r.setLabel || '') : '연습')}</span>
+        <b class="hs-total">${r.total}</b>
+        ${gradeChip(r.grade)}
+      </div>`).join('');
+    el.innerHTML = `
+      <div class="hs-sum">
+        <div><span>최근</span><b>${recent.total}</b>${gradeChip(recent.grade)}</div>
+        <div><span>최고</span><b>${best}</b>${gradeChip(GR ? GR.gradeOf(best) : recent.grade)}</div>
+        <div><span>기록</span><b>${SCORES.length}<i>회</i></b></div>
+      </div>
+      <div class="hs-list">${rows}</div>`;
+  }
+
+  function renderScores() {
+    const wrap = $('#scoresWrap');
+    if (!wrap) return;
+    const pill = $('#scoresPill');
+    if (pill) pill.textContent = SCORES.length + '회';
+    if (!SCORES.length) {
+      wrap.innerHTML = `
+        <div class="scores-empty">
+          <span class="se-ico">📊</span>
+          <h3>아직 점수 기록이 없습니다</h3>
+          <p>모의고사를 마치면 예상 점수(200점 만점)와 등급이 자동으로 저장됩니다. 문제은행의 「이 문항으로 말해 보기」도 채점됩니다.</p>
+          <button class="btn primary" id="seStart">모의고사 보러 가기</button>
+        </div>`;
+      const b = $('#seStart');
+      if (b) b.addEventListener('click', () => showScreen('screen-home'));
+      return;
+    }
+    const totals = SCORES.map((r) => r.total);
+    const best = Math.max.apply(null, totals);
+    const avg = Math.round(totals.reduce((a, b) => a + b, 0) / totals.length);
+    const recent = SCORES[0];
+    const trend = SCORES.slice(0, 10).slice().reverse();
+    const rows = SCORES.map((r) => `
+      <article class="score-row">
+        <div class="sr-top">
+          <span class="sr-date">${fmtDate(r.at)}</span>
+          <span class="sr-mode">${r.mode === 'exam' ? '모의고사' : '연습'}</span>
+          ${r.method === 'stt' ? '<span class="sr-method">음성 인식</span>' : ''}
+          <button class="sr-del" data-del-score="${esc(r.id)}" aria-label="기록 삭제">✕</button>
+        </div>
+        <div class="sr-main">
+          <div class="sr-score"><b>${r.total}</b><span>/200</span>${gradeChip(r.grade)}</div>
+          <div class="sr-parts">${[1, 2, 3, 4, 5].filter((p) => r.parts && r.parts[p] != null).map((p) => '<span class="srp" title="Part ' + p + ' ' + r.parts[p] + '점"><b>P' + p + '</b><i><u style="width:' + r.parts[p] + '%"></u></i><em>' + r.parts[p] + '</em></span>').join('')}</div>
+        </div>
+        <p class="sr-set">${esc(r.setName)}</p>
+        ${r.memo ? `<p class="sr-memo">📝 ${esc(r.memo)}</p>` : ''}
+      </article>`).join('');
+    wrap.innerHTML = `
+      <div class="scores-summary">
+        <div class="ss-card"><span>최근 점수</span><b>${recent.total}</b>${gradeChip(recent.grade)}</div>
+        <div class="ss-card"><span>최고 점수</span><b>${best}</b>${gradeChip(GR ? GR.gradeOf(best) : recent.grade)}</div>
+        <div class="ss-card"><span>평균</span><b>${avg}</b>${gradeChip(GR ? GR.gradeOf(avg) : recent.grade)}</div>
+        <div class="ss-card"><span>응시</span><b>${SCORES.length}</b><em>회</em></div>
+      </div>
+      <div class="scores-trend">
+        <div class="st-head"><b>최근 ${trend.length}회 추이</b><span>200점 만점</span></div>
+        <div class="st-bars">${trend.map((r) => '<div class="stb" title="' + esc(fmtDate(r.at)) + ' · ' + r.total + '점 ' + esc(r.grade) + '"><i data-g="' + esc(r.grade) + '" style="height:' + Math.max(4, r.total / 2) + '%"></i><span>' + fmtShort(r.at) + '</span></div>').join('')}</div>
+      </div>
+      <div class="scores-list">
+        <div class="sl-head"><b>전체 기록</b><button class="state-btn del" id="scoresClear">전체 삭제</button></div>
+        ${rows}
+      </div>`;
+    const clear = $('#scoresClear');
+    if (clear) clear.addEventListener('click', () => {
+      openOverlay(`
+        <span class="ov-kicker">기록 삭제</span>
+        <h3>점수 기록을 모두 지울까요?</h3>
+        <p class="ov-sub">${SCORES.length}회의 기록이 이 브라우저에서 삭제됩니다. 되돌릴 수 없습니다.</p>
+        <div class="ov-actions">
+          <button class="btn ghost" id="clearNo">취소</button>
+          <button class="btn primary" id="clearYes">모두 삭제</button>
+        </div>`);
+      $('#clearNo').addEventListener('click', closeOverlay);
+      $('#clearYes').addEventListener('click', () => {
+        SCORES = [];
+        persistScores();
+        closeOverlay();
+        renderScores();
+        renderHomeScores();
+        toast('점수 기록을 모두 삭제했습니다.');
+      });
+    });
+  }
+
+  function openScores() {
+    renderScores();
+    showScreen('screen-scores');
+  }
+
+  function openUniv() {
+    renderUniversal();
+    showScreen('screen-universal');
   }
 
   function recentForQ(q) {
@@ -1869,23 +2728,47 @@
     return r ? r.answers[0].ko : '';
   }
 
-  function resultCard(q, snap) {
+  function resultCard(q, snap, g) {
     const key = recordingKey(q);
     const rec = snap.recordings[key];
     const ans = snap.answers[key];
     const questionLine = q.questionText || q.prompt || (q.part === 1 ? 'Read the text aloud.' : '');
+    const score = g ? g.score : null;
+    const sc = g ? g.score : 0;
+    const said = g && g.transcript
+      ? `<div class="r-said">
+           <h4>내가 한 말 <span class="said-tag">음성 인식</span></h4>
+           <p class="said-text">${esc(g.transcript)}</p>
+           <div class="said-chips">
+             ${(g.keyword.hits || []).slice(0, 6).map((w) => '<span class="said-hit">✓ ' + esc(w) + '</span>').join('')}
+             ${(g.keyword.misses || []).slice(0, 4).map((w) => '<span class="said-miss">✗ ' + esc(w) + '</span>').join('')}
+           </div>
+         </div>`
+      : '<div class="r-said empty">음성 인식 텍스트가 없습니다 — 이 문항의 점수는 음량·발화 시간 기반 추정입니다. 아래에서 직접 고칠 수 있습니다.</div>';
+
     return `
-      <article class="r-card" data-part="${q.part}">
+      <article class="r-card" data-part="${q.part}" data-key="${esc(key)}">
         <div class="r-head">
           <span class="r-num">Q${q.n}</span>
           <span class="r-label">${q.label}</span>
           ${q.date ? `<span class="date-chip" title="${esc(q.dateNote || '')}">${esc(q.date)}</span>` : ''}
           <span class="r-set">${q.setLabel || ''}</span>
         </div>
+        ${g ? `<div class="r-grade" data-gkey="${esc(key)}">
+          <div class="rg-top">
+            <span class="rg-score"><b data-score-for="${esc(key)}">${sc}</b><i>/100</i></span>
+            ${methodChip(g)}
+            <label class="rg-adj">직접 조정 <input type="number" data-adj="${esc(key)}" min="0" max="100" step="1" inputmode="numeric" value="${sc}"></label>
+          </div>
+          <div class="rg-metrics">${metricBarsHTML(g)}</div>
+          ${g.checks && g.checks.length ? `<div class="rg-checks">${g.checks.map((c) => '<span class="chk ' + (c.ok ? 'ok' : 'no') + '">' + (c.ok ? '✓' : '✗') + ' ' + esc(c.label) + '</span>').join('')}</div>` : ''}
+          <ul class="r-fb">${(g.feedback || []).map((f) => '<li>' + esc(f) + '</li>').join('')}</ul>
+        </div>` : ''}
         ${q.image ? `<div class="r-media"><img src="${q.image}" alt="" loading="lazy"><div class="r-question" style="flex:1"><b>QUESTION</b>${questionLine}</div></div>` : `<div class="r-question"><b>QUESTION</b>${questionLine}</div>`}
         <div class="r-rec">
           ${rec ? `<audio controls preload="metadata" src="${rec.url}"></audio><span class="muted-msg">내 답변${ans ? ' · ' + ans.seconds + '초' : ''}</span>` : `<span class="muted-msg">녹음 없음 — 마이크 권한이 없어 타이머로 진행된 문항입니다.</span>`}
         </div>
+        ${said}
         ${q.part === 4 && q.tableId ? `<details><summary style="font-size:12.5px;color:#64748b;cursor:pointer">표 다시 보기</summary>${tableHTML(window.TABLES[q.tableId])}</details>` : ''}
         <div class="r-block">
           <h4>${q.part === 1 ? '낭독 지문' : '모범 답안'}</h4>
@@ -1917,6 +2800,54 @@
     showScreen('screen-patterns');
   }
 
+  /* ---------------- 단독 연습 (문제은행 한 문항으로 말하고 채점) ---------------- */
+  const PRACTICE_TIME = { 1: [45, 45], 2: [45, 30], 3: [3, 15], 4: [3, 15], 5: [45, 60] };
+
+  function toPracticeItem(item) {
+    const part = Number(item.part) || 5;
+    const base = PRACTICE_TIME[part] || [45, 30];
+    let n = part === 5 ? 12 : part === 4 ? 9 : part === 3 ? 6 : part === 2 ? 3 : 1;
+    const m = String(item.id || '').match(/-q(\d+)$/);
+    if (m) n = Number(m[1]);
+    if (item.badge && /^Q\d+$/.test(item.badge)) n = Number(item.badge.slice(1));
+    const answers = item.answers || [];
+    const model = answers[0] ? answers[0].en : (item.passage || '');
+    const answerSec = (part === 3 || part === 4) ? ((n >= 10 || n === 7) ? 30 : 15) : base[1];
+    return {
+      n,
+      part,
+      label: item.title,
+      prep: base[0],
+      answer: answerSec,
+      passage: item.passage || '',
+      image: item.image || '',
+      imageAlt: item.title || '',
+      speak: part >= 3 ? (item.question || '') : '',
+      questionText: item.question || '',
+      questionKo: item.questionKo || '',
+      prompt: part === 5 ? item.question : '',
+      options: item.options || null,
+      tableId: item.tableId || '',
+      kind: part === 5 ? 'opinion' : part === 2 ? 'photo' : part === 1 ? 'passage' : 'audio',
+      model,
+      keys: item.keys || [],
+      tip: item.tip || '',
+      setId: 'prac',
+      setLabel: '단독 연습',
+      date: item.date || '',
+      dateNote: item.dateNote || ''
+    };
+  }
+
+  async function startPractice(id) {
+    const hit = findBankItem(id);
+    if (!hit) { toast('문항을 찾지 못했습니다.'); return; }
+    const q = toPracticeItem(hit.item);
+    if (session) endSession();
+    await ensureMic();
+    startSession({ mode: 'practice', set: { id: 'prac', label: '단독 연습', title: q.label }, items: [q] });
+  }
+
   /* =====================================================================
      EVENTS
      ===================================================================== */
@@ -1924,6 +2855,7 @@
     initTTS();
     renderHome();
     renderBank();
+    renderHomeScores();
 
     $('#heroStart').addEventListener('click', () => {
       const el = $('#sets');
@@ -1943,6 +2875,8 @@
       if (goBtn) {
         if (goBtn.dataset.go === 'bank') openBank(goBtn.dataset.partGo || 5);
         else if (goBtn.dataset.go === 'patterns') openPatterns();
+        else if (goBtn.dataset.go === 'scores') openScores();
+        else if (goBtn.dataset.go === 'univ') openUniv();
       }
 
       const setBtn = e.target.closest('[data-set]');
@@ -1970,6 +2904,40 @@
 
       const addBtn = e.target.closest('[data-add-q]');
       if (addBtn) openAddQuestion();
+
+      const pracBtn = e.target.closest('[data-practice]');
+      if (pracBtn) {
+        e.preventDefault();
+        e.stopPropagation();
+        startPractice(pracBtn.dataset.practice);
+        return;
+      }
+
+      const delScore = e.target.closest('[data-del-score]');
+      if (delScore) {
+        e.preventDefault();
+        const id = delScore.dataset.delScore;
+        const rec = SCORES.find((x) => x.id === id);
+        if (!rec) return;
+        openOverlay(`
+          <span class="ov-kicker">기록 삭제</span>
+          <h3>이 기록을 지울까요?</h3>
+          <p class="ov-sub">${esc(fmtDate(rec.at))} · ${rec.total}점 ${esc(rec.grade)} · ${esc(rec.setName)}</p>
+          <div class="ov-actions">
+            <button class="btn ghost" id="recNo">취소</button>
+            <button class="btn primary" id="recYes">삭제</button>
+          </div>`);
+        $('#recNo').addEventListener('click', closeOverlay);
+        $('#recYes').addEventListener('click', () => {
+          SCORES = SCORES.filter((x) => x.id !== id);
+          persistScores();
+          closeOverlay();
+          renderScores();
+          renderHomeScores();
+          toast('기록을 삭제했습니다.');
+        });
+        return;
+      }
 
       const fToggle = e.target.closest('[data-folder-toggle]');
       if (fToggle) {
@@ -2022,6 +2990,48 @@
 
       const ptab = e.target.closest('[data-ptab]');
       if (ptab) { state.patternTab = ptab.dataset.ptab; renderPatterns(); }
+
+      /* ---- 만능문장 187 ---- */
+      const utab = e.target.closest('[data-utab]');
+      if (utab) { U.tab = utab.dataset.utab; U.idx = 0; U.stage = 'ask'; U.heard = ''; U.match = null; renderUniversal(); return; }
+
+      const upart = e.target.closest('[data-upart]');
+      if (upart) { U.part = Number(upart.dataset.upart) || 0; U.idx = 0; U.stage = 'ask'; renderUniversal(); return; }
+
+      const uwrong = e.target.closest('[data-uwrong]');
+      if (uwrong) { U.onlyWrong = uwrong.dataset.uwrong === '1'; U.idx = 0; U.stage = 'ask'; renderUniversal(); return; }
+
+      const usay = e.target.closest('[data-usay]');
+      if (usay) { e.stopPropagation(); univPlay(univById(usay.dataset.usay), 1); return; }
+
+      const urep = e.target.closest('[data-urep]');
+      if (urep) { e.stopPropagation(); univPlay(univById(urep.dataset.urep), 4); return; }
+
+      const umark = e.target.closest('[data-umark]');
+      if (umark) {
+        e.stopPropagation();
+        const id = umark.dataset.umark;
+        const cur = (UMARKS[id] || {}).status;
+        markUniv(id, cur === 'known' ? 'clear' : 'known');
+        renderUnivSpeak();
+        return;
+      }
+
+      const uq = e.target.closest('[data-uquiz]');
+      if (uq) {
+        const act = uq.dataset.uquiz;
+        const list = univFiltered();
+        const it = list[U.idx];
+        if (!it) return;
+        if (act === 'reveal') { U.stage = 'answer'; renderUnivTest(); return; }
+        if (act === 'stt') { univSttCheck(it); return; }
+        if (act === 'again') { univEnOnly(it); return; }
+        if (act === 'again4') { univPlay(it, 4); return; }
+        if (act === 'ok') { markUniv(it.id, 'known'); U.stage = 'ask'; U.heard = ''; U.match = null; univQuizStep(1); return; }
+        if (act === 'no') { markUniv(it.id, 'wrong'); U.stage = 'ask'; U.heard = ''; U.match = null; univQuizStep(1); return; }
+        if (act === 'prev') { univSttStop(); univQuizStep(-1); return; }
+        if (act === 'next') { univSttStop(); univQuizStep(1); return; }
+      }
 
       const pg = e.target.closest('[data-pgroup-toggle]');
       if (pg) {
@@ -2078,6 +3088,12 @@
       if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
 
+    document.addEventListener('change', (e) => {
+      const adj = e.target && e.target.closest ? e.target.closest('[data-adj]') : null;
+      if (!adj) return;
+      updateQuestionScore(adj.dataset.adj, Number(adj.value) || 0);
+    });
+
     $('#btnExit').addEventListener('click', () => { if (session) confirmExit(); });
 
     $('#btnSound').addEventListener('click', toggleSound);
@@ -2117,8 +3133,30 @@
   window.__toeic = {
     get session() { return session; },
     setTimerScale(v) { window.__toeicTimerScale = v; },
-    renderBank, openBank, openPatterns,
+    renderBank, openBank, openPatterns, openScores, openUniv,
     get bankModel() { return bankModel; },
+    univ: {
+      open: openUniv,
+      count: () => univAll().length,
+      marks: () => Object.assign({}, UMARKS),
+      wrong: () => univWrongCount(),
+      setTab: (t) => { U.tab = t; renderUniversal(); },
+      setPart: (p) => { U.part = Number(p) || 0; renderUniversal(); }
+    },
+    /* 채점 점검용 */
+    grade: {
+      stt: () => ({ supported: STT.supported, avail: STT.avail, err: STT.err, used: STT.used }),
+      result: () => (RESULT && RESULT.graded ? {
+        total: RESULT.total,
+        grade: RESULT.grade,
+        method: RESULT.graded.method,
+        parts: RESULT.graded.parts,
+        items: RESULT.graded.items.map((i) => ({ n: i.n, part: i.part, score: i.score, method: i.method, words: i.words, transcript: i.transcript }))
+      } : null),
+      records: () => SCORES.slice(),
+      clear: () => { SCORES = []; persistScores(); renderScores(); renderHomeScores(); },
+      practice: (id) => startPractice(id)
+    },
     /* 듣기 점검용 (검증 스크립트에서 사용) */
     audio: {
       count: () => MANIFEST_COUNT,

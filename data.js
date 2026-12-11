@@ -106,7 +106,7 @@ window.EXAM_SETS = [
         kind: 'photo', title: 'Describe the picture in as much detail as you can.',
         image: 'images/street.jpg',
         imageAlt: '햇살 좋은 거리에서 벤치에 앉은 남자에게 손을 흔드는 여자',
-        model: 'This picture was taken on a sunny street in the city. On the left, a woman in a white blouse and blue jeans is standing and waving her hand. She is holding a cup of coffee in her other hand. On the right, a man in a brown jacket is sitting on a wooden bench, and he is waving back at her. A bicycle is parked next to the bench. In the background, I can see trees lining the street and several storefronts. It looks like two friends running into each other on a bright afternoon.',
+        model: 'This picture was taken on a sunny street in the city. In the background, I can see trees lining the street and several storefronts. On the left side, a woman in a white blouse and blue jeans is standing and waving her hand. She is holding a cup of coffee in her other hand. On the right side, a man in a brown jacket is sitting on a wooden bench, and he is waving back at her. Next to the bench, a bicycle is parked. It looks like two friends meeting on a bright afternoon.',
         keys: [
           '장소부터: This picture was taken on a sunny street in the city.',
           '중심 인물: a woman in a white blouse and blue jeans is standing and waving her hand',
@@ -124,7 +124,7 @@ window.EXAM_SETS = [
         kind: 'photo', title: 'Describe the picture in as much detail as you can.',
         image: 'images/warehouse.jpg',
         imageAlt: '창고에서 탁자 위 상자들을 확인하는 세 명의 여자',
-        model: 'This picture was taken inside a large warehouse. In the center, three cardboard boxes are stacked on a metal table. Behind the table, three women are standing together. The woman on the left is wearing a red t-shirt and looking down at the boxes, and the woman in the middle is wearing a blue t-shirt. The woman on the right, who is wearing a light blue sweater, is talking on her phone. In the background, there are tall shelves filled with boxes and pallets. They seem to be checking the packages before they are shipped.',
+        model: 'This picture was taken in a large warehouse. In the center of the picture, three cardboard boxes are stacked on a metal table. Behind the table, three women are standing together. The woman on the left is wearing a red t-shirt and looking down at the boxes, and the woman in the middle is wearing a blue t-shirt. The woman on the right, who is wearing a light blue sweater, is talking on her phone. In the background, there are tall shelves filled with boxes. It looks like they are checking the packages before they are shipped.',
         keys: [
           '장소: inside a large warehouse',
           '중심 사물: three cardboard boxes are stacked on a metal table',
@@ -144,7 +144,7 @@ window.EXAM_SETS = [
         kind: 'audio',
         speak: "I'm conducting a survey about how people spend their free time. When was the last time you went out for fun, and who did you go with?",
         questionText: 'When was the last time you went out for fun, and who did you go with?',
-        model: 'The last time I went out for fun was about two weeks ago. I went to a board game café near my apartment with two of my coworkers. We played games for about three hours and had dinner together. It was a great way to relax after a busy week, and I would like to do it again soon.',
+        model: 'The last time I went out for fun was about two weeks ago. I went to a board game café with two of my coworkers. We played games for about three hours, and it was awesome. It relieves my stress, so I want to go there again soon.',
         keys: [
           '시간 + 장소 + 동행을 한 번에: about two weeks ago / a board game café near my apartment / two of my coworkers',
           '구체적 세부 하나: played games for about three hours',
@@ -161,7 +161,7 @@ window.EXAM_SETS = [
         kind: 'audio',
         speak: 'Do you prefer to do activities in the morning or in the evening? Why?',
         questionText: 'Do you prefer to do activities in the morning or in the evening? Why?',
-        model: 'I prefer to do activities in the evening. I usually start work early, so my mornings are very busy. In the evening, I have more free time, and the parks and streets are less crowded. Also, I feel more relaxed after dinner, so I can enjoy whatever I am doing. That is why I usually exercise or meet friends at night.',
+        model: 'I prefer to do activities in the evening. I usually start work early, so my mornings are very busy. In the evening, I have more free time, and it’s part of my routine. Also, it helps me forget about my worries, so I feel relaxed after dinner.',
         keys: [
           '선택을 첫 문장에: I prefer to do activities in the evening.',
           '이유 2개: mornings are busy / more free time and less crowded',
@@ -179,7 +179,7 @@ window.EXAM_SETS = [
         kind: 'audio',
         speak: 'What activity do you enjoy the most, and why? Please give specific details.',
         questionText: 'What activity do you enjoy the most, and why? Please give specific details.',
-        model: 'The activity I enjoy the most is running. I started running about a year ago, and now I go jogging along the river three times a week. It keeps me healthy, and it also helps me clear my mind after work. When I run, I do not think about my problems, so I always feel refreshed afterward. I also like that I can do it alone without spending much money. That is why I enjoy running more than any other activity.',
+        model: 'The activity I enjoy the most is running. I started running about a year ago, and now I go jogging along the river three times a week. It keeps me healthy, and it relieves my stress after work. When I run, I forget about my worries, so I always feel refreshed. It is cheaper and faster than going to a gym, so I can save money and time. That is why I enjoy running more than any other activity.',
         keys: [
           '활동 + 시작 계기: The activity I enjoy the most is running. I started about a year ago.',
           '구체성: go jogging along the river three times a week',
@@ -198,7 +198,7 @@ window.EXAM_SETS = [
         kind: 'table', tableId: 'set1',
         speak: 'When will the first book be released, and who wrote it?',
         questionText: 'When will the first book be released, and who wrote it?',
-        model: 'The first book, The Quiet Harbor, will be released on September 3rd, and it was written by J. Bennett. There will also be a signing event for this book. It is the earliest release on the schedule.',
+        model: 'The first book, The Quiet Harbor, will be released on September 3rd, and it was written by J. Bennett. It is the earliest release on the schedule, and there will also be a signing event for this book.',
         keys: [
           '표에서 첫 줄: The Quiet Harbor / September 3',
           '저자: written by J. Bennett',
@@ -216,7 +216,7 @@ window.EXAM_SETS = [
         kind: 'table', tableId: 'set1',
         speak: 'I noticed that one of the titles has a line through it. What happened to that book?',
         questionText: 'I noticed that one of the titles has a line through it. What happened to that book?',
-        model: 'The Long Winter was originally scheduled for October 15th, but its release has been delayed. It will now come out in November. The author is J. Bennett, and the delay is shown in the note column of the table.',
+        model: 'The Long Winter was originally scheduled for October 15th, but it has been delayed to November. The author is J. Bennett, and the delay is shown in the note column of the table. If you like the author, you can also read another book by J. Bennett in September.',
         keys: [
           '정정 표현: was originally scheduled for / has been delayed',
           '새 일정: It will now come out in November.',
@@ -234,7 +234,7 @@ window.EXAM_SETS = [
         kind: 'table', tableId: 'set1', repeat: 2,
         speak: 'I am a big fan of R. Alvarez. Could you tell me about her books in detail?',
         questionText: 'I am a big fan of R. Alvarez. Could you tell me about her books in detail?',
-        model: 'R. Alvarez has two books on the schedule. The first one is A Map of Small Things, and it will be released on October 1st. Her second book is Paper Lanterns, which comes out on November 5th. Both books are published by Maple Press. There are no special events listed for them, so readers can simply buy them on the release dates.',
+        model: 'R. Alvarez has two books on the schedule. The first one is A Map of Small Things, and it will be released on October 1st. Her second book is Paper Lanterns, which comes out on November 5th. Both books are published by Maple Press, and there are no special events for them.',
         keys: [
           '두 권을 순서대로: The first one is ~ / Her second book is ~',
           '각 책의 날짜: October 1st / November 5th',
@@ -251,7 +251,7 @@ window.EXAM_SETS = [
         dateNote: '2026-09-27 시험 응시자 복기 기반 (지문·표·사진은 자체 창작)',
         kind: 'opinion', title: 'Express your opinion on the topic.',
         prompt: 'Some companies provide free snacks to their employees during the workday. Do you think this is a good idea? Give reasons and examples to support your opinion.',
-        model: 'I agree that companies should provide free snacks to their employees. I have two reasons. First, employees can get enough energy during the workday. For example, when I worked at my previous company, there were always fruit and crackers in the kitchen, and my coworkers said they could concentrate better in the afternoon. Second, free snacks make the workplace feel more welcoming. Employees feel that the company cares about their well-being, and they can talk with each other easily during a short break. For these reasons, I think providing free snacks is a great idea.',
+        model: 'I agree that companies should provide free snacks to their employees. I have two reasons. First, employees can get enough energy during the workday. For example, when I worked at my previous company, there were always fruit and crackers in the kitchen, and my coworkers said they could concentrate better in the afternoon. Second, free snacks make the workplace feel more welcoming. Employees feel that the company cares about their well-being, and they can talk with each other easily during a short break. Also, it makes the workplace more enjoyable. For these reasons, I think it is a good idea.',
         keys: [
           '의견 먼저: I agree that companies should provide free snacks to their employees.',
           'I have two reasons. → First, employees can get enough energy during the workday.',
@@ -312,7 +312,7 @@ window.EXAM_SETS = [
         kind: 'photo', title: 'Describe the picture in as much detail as you can.',
         image: 'images/bridge.jpg',
         imageAlt: '돌다리 난간에 기대 강 아래 보트를 내려다보는 사람',
-        model: 'This picture was taken from a stone bridge over a wide river. On the left, a person in a red jacket and blue jeans is standing by the railing and looking down at the water. Below the bridge, two wooden boats are floating slowly along the river. On the far side of the river, I can see a long line of green trees and some low buildings. The sky is cloudy, so the light is soft. It looks like a quiet, peaceful afternoon.',
+        model: 'This picture was taken from a stone bridge over a wide river. On the left side, a person in a red jacket and blue jeans is standing by the railing and looking down at the water. Below the bridge, two wooden boats are floating slowly along the river. On the far side of the river, I can see a long line of green trees and some low buildings. The sky is cloudy, so the light is soft. It looks like a quiet, peaceful morning.',
         keys: [
           '시점 표현: taken from a stone bridge over a wide river',
           '중심 인물: a person in a red jacket is standing by the railing and looking down',
@@ -330,7 +330,7 @@ window.EXAM_SETS = [
         kind: 'photo', title: 'Describe the picture in as much detail as you can.',
         image: 'images/bakery.jpg',
         imageAlt: '빵집 카운터에서 손님에게 종이봉투를 건네는 직원',
-        model: 'This picture was taken in a small bakery. In the center, a woman wearing a white shirt and a dark apron is standing behind the wooden counter. She is smiling and handing a paper bag to a customer. The customer, a woman in a beige top and jeans, is reaching out to take the bag. In the display case in front of them, there are many kinds of bread and pastries. In the background, I can see wooden shelves filled with loaves of bread. The shop looks warm and busy.',
+        model: 'This picture was taken in a small bakery. In the center of the picture, a woman wearing a white shirt and a dark apron is standing behind the wooden counter. She is smiling and handing a paper bag to a customer. The customer, a woman in a beige top and jeans, is reaching out to take the bag. In the foreground, there are many kinds of bread and pastries in the display case. In the background, I can see wooden shelves filled with bread. It looks like a busy but friendly morning.',
         keys: [
           '장소 + 중심 행동: a woman wearing a dark apron is handing a paper bag to a customer',
           '손님 묘사: a woman in a beige top and jeans is reaching out',
@@ -348,7 +348,7 @@ window.EXAM_SETS = [
         kind: 'audio',
         speak: 'I am conducting a survey about bakeries. How far is the bakery you visit most often from your home, and how often do you go there?',
         questionText: 'How far is the bakery you visit most often from your home, and how often do you go there?',
-        model: 'The bakery I visit most often is about a ten-minute walk from my home, so it is very close. It is on the corner of the street near my apartment. I usually go there twice a week, mostly on weekend mornings. I like to buy fresh bread for breakfast, and sometimes I pick up a cake for special occasions.',
+        model: 'The bakery I visit most often is about a ten-minute walk from my home. It is on the corner near my apartment, and it has great facilities. I go there twice a week, mostly on weekend mornings, because the bread is fresh and the price is reasonable.',
         keys: [
           '거리: about a ten-minute walk from my home',
           '빈도: twice a week, mostly on weekend mornings',
@@ -365,7 +365,7 @@ window.EXAM_SETS = [
         kind: 'audio',
         speak: 'What do you usually buy when you go to a bakery?',
         questionText: 'What do you usually buy when you go to a bakery?',
-        model: 'I usually buy a loaf of whole-wheat bread and a few croissants. I also like to try a new pastry each time I visit. Last week, I bought a cinnamon roll, and it was delicious. If I am meeting friends, I sometimes buy a small cake to share.',
+        model: 'I usually buy a loaf of whole-wheat bread and a few croissants. I also like to try a new pastry each time. Last week, I bought a cinnamon roll, and it was awesome. If I meet friends, I sometimes buy a small cake because it’s a good gift.',
         keys: [
           '대표 품목 2개: a loaf of whole-wheat bread / a few croissants',
           '구체적 최근 경험: Last week, I bought a cinnamon roll',
@@ -383,7 +383,7 @@ window.EXAM_SETS = [
         options: ['Operating hours', 'Price', 'Variety of bread'],
         speak: 'When you choose a bakery, which of the following is most important to you: operating hours, price, or variety of bread? Choose one and explain why with two reasons.',
         questionText: 'When you choose a bakery, which of the following is most important to you: operating hours, price, or variety of bread? Choose one and explain why with two reasons.',
-        model: 'I think operating hours are the most important. First, I usually go to a bakery in the evening after work, so a shop that closes early is not convenient for me. Second, if the hours are long, I can stop by on my way home without planning ahead. For example, the bakery near my home is open until nine, so I can buy fresh bread even on busy days. That is why I always check the closing time before I visit a new bakery.',
+        model: 'I think operating hours are the most important. First, I usually go to a bakery in the evening after work, so a shop that closes early is not convenient for me. Second, if the hours are long, I can save time because I don’t have to go out again. For example, the bakery near my home is open until nine, so I can buy fresh bread even on busy days. That is why I always check the closing time before I visit.',
         keys: [
           '보기 그대로 선택: I think operating hours are the most important.',
           '이유 1: I usually go in the evening after work.',
@@ -402,7 +402,7 @@ window.EXAM_SETS = [
         kind: 'table', tableId: 'set2',
         speak: 'When does the first interview start, and who is the candidate?',
         questionText: 'When does the first interview start, and who is the candidate?',
-        model: 'The first interview starts at 9:30 in the morning, and the candidate is Sarah Kim. She is from Hanul University, and she is interviewing for the content marketing position.',
+        model: 'The first interview starts at 9:30 in the morning, and the candidate is Sarah Kim. She is from Hanul University, and she is interviewing for the content marketing position. All interviews are held in Meeting Room B.',
         keys: [
           '시간: at 9:30 in the morning',
           '지원자: the candidate is Sarah Kim',
@@ -453,7 +453,7 @@ window.EXAM_SETS = [
         dateNote: '2026-03-26 시험 응시자 복기 기반 (지문·표·사진은 자체 창작)',
         kind: 'opinion', title: 'Express your opinion on the topic.',
         prompt: 'Some parents fill their children\u2019s free time with sports and other productive activities. Do you think this is a good idea? Give reasons and examples to support your opinion.',
-        model: 'I agree that parents should encourage their children to do sports and other productive activities in their free time. I have two reasons. First, exercise is good for children\u2019s health and helps them relieve stress. For example, when I was in middle school, I played soccer every weekend, and I could concentrate on studying better afterward. Second, children can learn useful skills and teamwork through these activities, and they can make new friends. However, children also need free time to play and use their imagination, so parents should not fill every hour. For these reasons, I think parents should plan some activities, but they should also leave enough free time.',
+        model: 'I agree that parents should encourage their children to do sports and other productive activities in their free time. I have two reasons. First, exercise is good for children’s health and helps them relieve stress. For example, when I was in middle school, I played soccer every weekend, and I could concentrate on studying better afterward. Second, children can learn useful skills and teamwork. They can meet new people and make friends, and they learn how to work with others. Also, it makes them happy after a long day at school. For these reasons, I think sports are very helpful for children.',
         keys: [
           '의견 먼저: I agree that parents should encourage their children to do sports and other productive activities.',
           'First, exercise is good for children\u2019s health and helps them relieve stress.',
@@ -515,7 +515,7 @@ window.EXAM_SETS = [
         kind: 'photo', title: 'Describe the picture in as much detail as you can.',
         image: 'images/music.jpg',
         imageAlt: '연습실에서 기타를 치는 남자와 드럼을 치는 여자',
-        model: 'This picture was taken in a small music practice room. On the left, a woman in a black shirt is sitting and playing the drums. She is holding a drumstick and looking toward the man. On the right, a man in a dark t-shirt is standing and playing an acoustic guitar. Between them, there is an amplifier on the floor with cables around it. In the background, I can see soundproofing panels and a framed picture on the wall. They look like a band practicing together.',
+        model: 'This picture was taken in a small music practice room. On the left side, a woman in a black shirt is sitting and playing the drums. She is holding a drumstick and looking toward the man. On the right side, a man in a dark t-shirt is standing and playing an acoustic guitar. Between them, there is an amplifier on the floor with cables around it. In the background, I can see soundproofing panels and a framed picture on the wall. It looks like they are practicing for a performance.',
         keys: [
           '장소: in a small music practice room',
           '왼쪽 인물: a woman is sitting and playing the drums / holding a drumstick',
@@ -533,7 +533,7 @@ window.EXAM_SETS = [
         kind: 'photo', title: 'Describe the picture in as much detail as you can.',
         image: 'images/classroom.jpg',
         imageAlt: '교실에서 칠판 앞에 서서 발표하는 여자와 노트북을 쓰는 학생들',
-        model: 'This picture was taken in a bright classroom. In the center, a woman in a black blazer and a white top is standing in front of a large whiteboard. She is giving a presentation and gesturing with her hand as she speaks. Around her, several students are sitting at long tables and listening to her. On the tables, there are laptops, papers, and a cup of coffee. Through the large windows on the right, I can see another building outside. It seems like a university class or a workshop.',
+        model: 'This picture was taken in a bright classroom. In the center of the picture, a woman in a black blazer and a white top is standing in front of a large whiteboard. She is giving a presentation and gesturing with her hand as she speaks. Around her, several students are sitting at long tables and listening to her. On the tables, there are laptops, papers, and a cup of coffee. Through the large windows on the right, I can see trees outside. Everyone seems to be focused on the presentation.',
         keys: [
           '장소: in a bright classroom',
           '중심 인물: a woman in a black blazer is standing in front of a whiteboard',
@@ -552,7 +552,7 @@ window.EXAM_SETS = [
         kind: 'audio',
         speak: 'I am conducting a survey about exercise habits. Is there a gym near your home, and how often do you go there?',
         questionText: 'Is there a gym near your home, and how often do you go there?',
-        model: 'Yes, there is a gym about fifteen minutes from my home by bus. I go there three times a week, usually on Tuesday and Thursday evenings and Saturday mornings. I mostly use the treadmill and free weights, and sometimes I join a stretching class.',
+        model: 'Yes, there is a gym about fifteen minutes from my home by bus. I go there three times a week, usually on Tuesday and Thursday evenings. It’s part of my routine, and it relieves my stress. I mostly use the treadmill and free weights, and sometimes I join a stretching class.',
         keys: [
           'Yes로 시작: Yes, there is a gym about fifteen minutes from my home.',
           '빈도: three times a week / Tuesday and Thursday evenings',
@@ -569,7 +569,7 @@ window.EXAM_SETS = [
         kind: 'audio',
         speak: 'Do you prefer to exercise indoors or outdoors? Why?',
         questionText: 'Do you prefer to exercise indoors or outdoors? Why?',
-        model: 'I prefer to exercise outdoors. When I run outside, I can enjoy fresh air and change my scenery, which makes exercise less boring. I also feel more motivated when the weather is nice. Of course, on rainy or very cold days, I go to a gym, but on most days I would rather be outside.',
+        model: 'I prefer to exercise outdoors. When I run outside, I can enjoy fresh air and change my scenery, so exercise is less boring. I also feel more motivated when the weather is nice. It’s free, so I can save money, and I feel much less stressed after I run outside. Of course, on rainy or very cold days, I go to a gym, but on most days I would rather be outside.',
         keys: [
           '선택: I prefer to exercise outdoors.',
           '이유: fresh air, change my scenery, less boring',
@@ -587,7 +587,7 @@ window.EXAM_SETS = [
         options: ['Science fiction', 'Comedy', 'Action'],
         speak: 'Which type of movie would you choose to watch with your friends: science fiction, comedy, or action? Choose one and explain why with two reasons.',
         questionText: 'Which type of movie would you choose to watch with your friends: science fiction, comedy, or action? Choose one and explain why with two reasons.',
-        model: 'I would choose a comedy. First, comedy helps me reduce stress. My friends and I are usually busy during the week, so we want to laugh and relax when we meet. Second, comedies are easy for everyone to enjoy. Even if my friends have different tastes, they can all laugh at the same jokes, and we always have something to talk about afterward. For example, we watched a comedy last month, and we still repeat the funny lines. That is why I prefer comedies with my friends.',
+        model: 'I would choose a comedy. First, comedy helps me reduce stress. My friends and I are busy during the week, so we want to laugh and relax when we meet. Second, comedies are easy for everyone to enjoy. Even if my friends have different tastes, they can all laugh at the same jokes. For example, we watched a comedy last month, and we still remember the funny scenes. For these reasons, I would choose a comedy.',
         keys: [
           '선택: I would choose a comedy.',
           '이유 1: helps me reduce stress',
@@ -606,7 +606,7 @@ window.EXAM_SETS = [
         kind: 'table', tableId: 'set3',
         speak: 'What time does the conference begin, and who gives the opening keynote?',
         questionText: 'What time does the conference begin, and who gives the opening keynote?',
-        model: 'The conference begins at 9:00 in the morning. The opening keynote is given by Dr. A. Fischer, and it takes place in the Grand Hall.',
+        model: 'The conference begins at nine a.m. The first session is the opening keynote by Dr. A. Fischer, and it is held in the Grand Hall.',
         keys: [
           '시간: at 9:00 in the morning',
           '연설자: Dr. A. Fischer',
@@ -623,7 +623,7 @@ window.EXAM_SETS = [
         kind: 'table', tableId: 'set3',
         speak: 'I see that one of the sessions has a different time than I expected. What happened to it?',
         questionText: 'I see that one of the sessions has a different time than I expected. What happened to it?',
-        model: 'The Brand Storytelling session was originally scheduled for 1:00 p.m., but it has been moved. It will now take place at 5:30 p.m. in Room 202, and the speaker is still K. Sato.',
+        model: 'The Brand Storytelling session has been moved to 5:30 p.m. It was originally scheduled for 1:00 p.m., but the time has been changed. It will now take place in Room 202, and the speaker is still K. Sato.',
         keys: [
           '원래 일정: was originally scheduled for 1:00 p.m.',
           '변경: it has been moved / It will now take place at 5:30 p.m.',
@@ -679,7 +679,7 @@ window.EXTRA_OPINIONS = [
     date: '2026.10.04 출제',
     dateNote: '2026-10-04 시험 응시자 복기(그룹 프로젝트의 효용)',
     prompt: 'Do you agree that group projects help students develop life skills? Give reasons and examples to support your opinion.',
-    model: 'I agree that group projects help students develop life skills. First, students learn how to communicate with people who have different ideas. In a group project, they have to explain their opinions, listen to others, and sometimes compromise. For example, when I did a group presentation in college, two members wanted completely different topics, so we had to discuss and combine them. Second, group projects teach time management and responsibility. Each person has a deadline, and if one member is late, the whole team is affected. This experience is very similar to working at a company. Of course, group projects can be unfair when one person does all the work, but teachers can prevent this by checking each member\u2019s contribution. Overall, I believe the benefits are greater than the problems.',
+    model: 'I agree that group projects help students develop life skills. I have two reasons. First, students learn how to communicate with people who have different ideas. In a group project, they have to explain their opinions, listen to others, and sometimes compromise. For example, when I did a group presentation in college, two members wanted completely different topics, so we had to discuss and combine them. Second, group projects teach time management and responsibility. Each person has a deadline, and if one member is late, the whole team is affected. This experience is very similar to working at a company. Of course, group projects can be unfair when one person does all the work, but teachers can prevent this by checking each member’s contribution. For these reasons, I believe the benefits are greater than the problems.',
     keys: ['찬성 의견 먼저', '이유 1: communication and compromise + 대학 발표 경험', '이유 2: time management and responsibility', '반론: 무임승차 문제 → 교사의 기여도 확인', '결론: benefits are greater'],
     tip: '경험 예시는 "상황 → 갈등 → 해결"로 짧게 만들면 60초 안에 정확히 들어갑니다.'
   },
@@ -689,7 +689,7 @@ window.EXTRA_OPINIONS = [
     date: '출제일 미표기',
     dateNote: '주제만 확인되고 실제 출제일은 기록되지 않았습니다',
     prompt: 'Some people believe everyone should have a hobby that is completely unrelated to their work. Do you agree? Give reasons and examples.',
-    model: 'I strongly agree that people should have a hobby unrelated to their work. First, a different activity helps people recover from stress. If your job requires sitting at a computer all day, cooking or hiking gives your body and mind a complete change. For example, my coworker started pottery classes last year, and she says she forgets about work completely while making bowls. Second, hobbies can give people a new source of confidence. When you learn something outside your job, you feel that you are more than your job title. This can help you stay positive when work is difficult. Some people say they are too busy for hobbies, but even thirty minutes a week can make a difference. For these reasons, I believe everyone should have at least one hobby unrelated to work.',
+    model: 'I strongly agree that people should have a hobby unrelated to their work. I have two reasons. First, a different activity helps people recover from stress. If your job requires sitting at a computer all day, cooking or hiking gives your body and mind a complete change. For example, my coworker started pottery classes last year, and she says she forgets about work completely while making bowls. Second, hobbies can give people a new source of confidence. When you learn something outside your job, you feel that you are more than your job title. Also, it is a great way to meet new people. Some people say they are too busy for hobbies, but even thirty minutes a week can make a difference. For these reasons, I believe everyone should have at least one hobby unrelated to work.',
     keys: ['강한 찬성', '이유 1: stress recovery + 도예 수업 예시', '이유 2: new source of confidence', '반론: too busy → thirty minutes a week', '결론'],
     tip: '"I strongly agree"처럼 강도 표현을 쓰면 AL 답변처럼 들립니다.'
   },
@@ -699,7 +699,7 @@ window.EXTRA_OPINIONS = [
     date: '출제일 미표기',
     dateNote: '주제만 확인되고 실제 출제일은 기록되지 않았습니다',
     prompt: 'Some stores charge customers for plastic bags. Do you think this is a good policy? Give reasons and examples.',
-    model: 'I think charging for plastic bags is a good policy. First, it reduces the amount of plastic waste. When bags are free, people often take them without thinking, and most of them are thrown away immediately. A small fee makes people bring their own bags. For example, since my local supermarket started charging for bags, I have used a reusable bag every time I shop, and I see many other customers doing the same. Second, the money can be used for environmental projects. Some stores donate the fees to local clean-up programs. Of course, the fee should be low enough that it does not burden poor families. However, I believe a small charge is an effective way to change habits and protect the environment.',
+    model: 'I think charging for plastic bags is a good policy. I have two reasons. First, it reduces the amount of plastic waste. When bags are free, people often take them without thinking, and most of them are thrown away immediately. A small fee makes people bring their own bags. For example, since my local supermarket started charging for bags, I have used a reusable bag every time I shop, and I see many other customers doing the same. Second, the money can be used for environmental projects. Some stores donate the fees to local clean-up programs. Of course, the fee should be low enough that it does not burden poor families. For these reasons, I believe a small charge is an effective way to change habits and protect the environment.',
     keys: ['찬성', '이유 1: reduces plastic waste + 마트 예시', '이유 2: money for environmental projects', '반론: burden on poor families → keep the fee low', '결론'],
     tip: '정책 문항은 "효과 + 형평성"을 함께 다루면 논리가 탄탄해집니다.'
   },
@@ -709,7 +709,7 @@ window.EXTRA_OPINIONS = [
     date: '출제일 미표기',
     dateNote: '주제만 확인되고 실제 출제일은 기록되지 않았습니다',
     prompt: 'Do you agree or disagree with the following statement? All family members, including older children, should share household chores equally. Give specific reasons and examples to support your opinion.',
-    model: 'I agree that all family members, including older children, should share household chores equally. First, doing chores teaches children responsibility and independence. When children wash dishes or do laundry regularly, they learn that they are part of the family and that their actions affect others. For example, my parents asked me to clean the kitchen every evening starting in middle school, and now I can take care of myself without anyone\u2019s help. Second, sharing chores strengthens family bonds and saves time. When everyone does a little, no one has to spend the whole weekend cleaning, so the family can spend that time together instead. In my family, we clean the house together on Saturday mornings and then have lunch, and it has become a time we actually enjoy. Of course, parents should give children tasks that suit their age. Overall, I believe equal sharing of chores benefits both the family and the children.',
+    model: 'I agree that all family members, including older children, should share household chores equally. I have two reasons. First, doing chores teaches children responsibility and independence. When children wash dishes or do laundry regularly, they learn that they are part of the family and that their actions affect others. For example, my parents asked me to clean the kitchen every evening starting in middle school, and now I can take care of myself without anyone’s help. Second, sharing chores strengthens family bonds and saves time. When everyone does a little, no one has to spend the whole weekend cleaning, so the family can spend that time together instead. In my family, we clean the house together on Saturday mornings and then have lunch, and it has become a time we actually enjoy. Of course, parents should give children tasks that suit their age. For these reasons, I believe equal sharing of chores benefits both the family and the children.',
     keys: [
       '찬성 의견 먼저: all family members should share household chores equally',
       '이유 1 — 책임감·독립심: children learn they are part of the family → 중학교 때부터 저녁마다 부엌 청소',
@@ -725,7 +725,7 @@ window.EXTRA_OPINIONS = [
     date: '2025.10.31 자료',
     dateNote: '토스하이 Part 5 #25 게시일 · 실제 시험일은 확인되지 않음',
     prompt: 'What are the benefits of learning a foreign language? Give reasons and examples.',
-    model: 'I believe learning a foreign language has several important benefits. First, it opens the door to new cultures and people. When you speak someone\u2019s language, even a little, they feel respected, and it is much easier to build a relationship. For example, I studied Spanish for two years, and during a trip to Spain I could talk with local shop owners, which made the trip much more memorable. Second, learning a language improves memory and problem-solving skills. Many studies show that bilingual people are better at focusing on details. Finally, language skills can create career opportunities, because many companies need employees who can work with international clients. For these reasons, I think learning a foreign language is one of the best investments a person can make.',
+    model: 'I believe learning a foreign language has several important benefits. I have two reasons. First, it opens the door to new cultures and people. When you speak someone’s language, even a little, they feel respected, and it is much easier to build a closer relationship. For example, I studied Spanish for two years, and during a trip to Spain I could talk with local shop owners, which made the trip much more memorable. Second, language skills can create career opportunities, because many companies need employees who work with international clients. Also, learning a language improves memory and problem-solving skills. For these reasons, I think learning a foreign language is one of the best investments a person can make.',
     keys: ['장점 3개 구조', '이유 1: cultures and people + 스페인 여행 예시', '이유 2: memory and problem-solving', '이유 3: career opportunities', '결론: best investment'],
     tip: '장점을 묻는 문항은 3개까지 말해도 60초에 들어갑니다. 각 이유마다 한 문장 예시를 붙이세요.'
   }

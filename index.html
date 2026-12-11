@@ -8,7 +8,7 @@
 <meta name="description" content="실제 토익스피킹 시험 순서·타이머로 연습하는 실전 모의고사 3세트와, 최신 기출 예상복원문제(Part 5 답변집 패턴 양식)·문장 패턴 245개. 문제와 양쪽 답변·해석을 한 번에 펼쳐 보고 TTS로 듣습니다.">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="styles.css?v=20261205c">
+<link rel="stylesheet" href="styles.css?v=20261211c">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b1220'/%3E%3Cpath d='M18 40V24h5.6l4.2 9.4L32 24h5.6v16h-4.6V31l-3.5 7.8h-2.4L23.5 31v9z' fill='%2360a5fa'/%3E%3Ccircle cx='46' cy='26' r='4' fill='%23f59e0b'/%3E%3C/svg%3E">
 </head>
 <body>
@@ -24,6 +24,8 @@
       <button class="nav-link" data-scroll="#sets">실전 모의고사</button>
       <button class="nav-link" data-go="bank">파트별 문제은행</button>
       <button class="nav-link" data-go="patterns">문장 패턴</button>
+      <button class="nav-link" data-go="univ">만능문장 187</button>
+      <button class="nav-link" data-go="scores">내 점수 기록</button>
       <button class="nav-link" data-scroll="#guide">이용 안내</button>
     </nav>
   </header>
@@ -74,6 +76,17 @@
       <div class="set-grid" id="setGrid"><!-- JS --></div>
     </section>
 
+    <section id="my-scores" class="block">
+      <div class="block-head">
+        <div>
+          <h2>내 점수 기록</h2>
+          <p>모의고사·단독 연습을 마치면 예상 점수(200점 만점)와 등급이 자동으로 저장됩니다. 최근·최고 점수와 추이를 여기서 바로 확인하세요.</p>
+        </div>
+        <button class="btn ghost sm" data-go="scores">전체 기록 보기 →</button>
+      </div>
+      <div class="home-scores" id="homeScores"><!-- JS --></div>
+    </section>
+
     <section id="parts" class="block">
       <div class="block-head">
         <div>
@@ -89,6 +102,15 @@
         <span class="bb-copy">
           <b>문장 패턴 245개 · 주제별 공략</b>
           <em>I can ~ / First, ~ / For example, ~ / For these reasons ~ — 예문과 해석을 TTS로 듣기</em>
+        </span>
+        <span class="bb-go">바로 보기 →</span>
+      </button>
+
+      <button class="bank-banner univ" data-go="univ">
+        <span class="bb-ico">💎</span>
+        <span class="bb-copy">
+          <b>만능문장 187 · 2026 최신판</b>
+          <em>Part 2 사진 묘사 · Part 3 질문 답하기 · Part 4 표 · Part 5 의견 — 스피킹 반복 모드 · 테스트 모드</em>
         </span>
         <span class="bb-go">바로 보기 →</span>
       </button>
@@ -122,6 +144,16 @@
           <span class="guide-ico">📄</span>
           <h3>저작권 안전 문항</h3>
           <p>실전 모의고사 지문·표·사진은 2025–2026년 출제 경향을 참고해 새로 창작했습니다. Part 5 예상복원문제의 답변은 답변집 패턴 양식(뼈대 문장)으로 새로 쓴 것이고, 문장 패턴은 직접 만든 패턴집(245문장)을 그대로 옮긴 것입니다.</p>
+        </article>
+        <article class="guide-card">
+          <span class="guide-ico">💎</span>
+          <h3>만능문장 187 · 2026</h3>
+          <p>Part 2 사진 묘사부터 Part 5 의견 제시까지, 답변에 그대로 넣는 <b>만능문장 187개</b>를 뜻과 함께 모았습니다. <b>스피킹 모드</b>는 한국어 뜻 1회 + 영어 1회/4회 반복으로 따라 말하고, <b>테스트 모드</b>는 뜻만 보고 영어로 말한 뒤 정답을 확인합니다. 틀린 문장은 저장돼 다시 연습할 수 있습니다.</p>
+        </article>
+        <article class="guide-card">
+          <span class="guide-ico">📝</span>
+          <h3>간이 채점 · 점수 기록</h3>
+          <p>답변이 끝나면 <b>예상 점수(200점 만점)와 등급(NL~AL)</b>을 계산합니다. Chrome·Edge는 음성 인식으로 내가 한 말까지 받아 적어 <b>발화량·핵심어·완성도·패턴</b> 4지표로 채점하고, 음성 인식이 없는 브라우저(아이폰 사파리·인앱·파이어폭스)는 마이크 음량과 발화 시간으로 추정합니다. 점수는 결과 화면에서 직접 고칠 수 있고, 모든 기록은 이 브라우저에 저장됩니다.</p>
         </article>
       </div>
     </section>
@@ -232,6 +264,7 @@
       </div>
       <canvas id="wave" width="640" height="120" aria-hidden="true"></canvas>
       <p class="panel-hint" id="panelHint">질문을 확인하고 준비하세요.</p>
+      <p class="live-caption" id="liveCaption" hidden></p>
       <button class="btn primary sm" id="btnSkip">준비 건너뛰기</button>
     </aside>
   </main>
@@ -251,6 +284,43 @@
   <div class="result-wrap" id="resultList"><!-- JS --></div>
 </section>
 
+<!-- ============================ UNIVERSAL 187 ============================ -->
+<section id="screen-universal" class="screen" aria-label="만능문장 187">
+  <header class="sub-top">
+    <button class="back-btn" data-home>← 홈</button>
+    <h2>만능문장 187</h2>
+    <span class="pill light" id="univPill">2026 최신판</span>
+    <button class="icon-btn sound-toggle" data-sound-toggle aria-label="음성 켜기/끄기" aria-pressed="true" title="음성 켜짐">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z"/></svg>
+    </button>
+  </header>
+  <div class="univ-wrap">
+    <div class="seg-tabs" id="univTabs" role="tablist">
+      <button class="seg-tab is-on" data-utab="speak" role="tab">🔊 스피킹 모드</button>
+      <button class="seg-tab" data-utab="test" role="tab">📝 테스트 모드</button>
+    </div>
+    <div class="univ-top">
+      <div class="part-chips" id="univParts"></div>
+      <div class="univ-progress" id="univProgress"></div>
+    </div>
+    <p class="univ-note" id="univNote"></p>
+    <div id="univBody"></div>
+  </div>
+</section>
+
+<!-- ============================ SCORES ============================ -->
+<section id="screen-scores" class="screen" aria-label="내 점수 기록">
+  <header class="sub-top">
+    <button class="back-btn" data-home>← 홈</button>
+    <h2>내 점수 기록</h2>
+    <span class="pill light" id="scoresPill">0회</span>
+    <button class="icon-btn sound-toggle" data-sound-toggle aria-label="음성 켜기/끄기" aria-pressed="true" title="음성 켜짐">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z"/></svg>
+    </button>
+  </header>
+  <div class="scores-wrap" id="scoresWrap"><!-- JS --></div>
+</section>
+
 <!-- ============================ OVERLAY / TOAST ============================ -->
 <div id="overlay" class="overlay" hidden>
   <div class="overlay-card" id="overlayCard" role="dialog" aria-modal="true"></div>
@@ -265,10 +335,12 @@
   <button class="sb-stop" id="stopAll" type="button">⏹ 정지</button>
 </div>
 
-<script src="audio/manifest.js?v=20261205c"></script>
-<script src="data.js?v=20261205c"></script>
-<script src="part5-recent.js?v=20261205c"></script>
-<script src="bank-data.js?v=20261205c"></script>
-<script src="app.js?v=20261205c"></script>
+<script src="audio/manifest.js?v=20261211c"></script>
+<script src="data.js?v=20261211c"></script>
+<script src="part5-recent.js?v=20261211c"></script>
+<script src="bank-data.js?v=20261211c"></script>
+<script src="universal-data.js?v=20261211c"></script>
+<script src="grade.js?v=20261211c"></script>
+<script src="app.js?v=20261211c"></script>
 </body>
 </html>
