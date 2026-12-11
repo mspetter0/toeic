@@ -1,319 +1,393 @@
 /* ============================================================
-   TOEIC Speaking — 만능문장 187 · 2026 최신판
+   TOEIC Speaking — 만능문장 · 2026 영상 원문판
    ------------------------------------------------------------
-   · Part 3 (50문장)  : 시계토끼(시계토끼제니쌤) 공식 무료 배포 자료
-                        「시계토끼 토스 만능문장 50_2026.pdf」의 문장·해석 그대로
-   · Part 2 · 4 · 5    : 같은 만능테마(위치·정정·의견·이유·예시·결론)로 이 앱의
-                        문항에 바로 쓰도록 정리한 문장 (2026 최신판 구성)
-   · 모든 문장은 토익스피킹 답변에 그대로 넣을 수 있는 한 문장 단위입니다.
+   · 출처 : 시계토끼제니쌤 유튜브 「2026 만능문장 187」 (https://youtu.be/A14nJjAGqbY)
+            3:00~1:56:45 기본 모드 + 테스트 모드 자막 대조
+   · 타임스탬프와 4회 반복 구문은 제거하고, 자동자막 오타·잘림
+     (smartone→smartphone, caser→cashier, cloes→clothes, Pilades→Pilates,
+      taxy→taxi, Fion→Fashion, register→registration, 싣고/줍고/낫게/절약 등)을 교정했습니다.
+   · 영상 순서 그대로, 뜻(한국어) 1개 + 영어 문장 1개 쌍으로 정리했습니다.
    ============================================================ */
 
+
 window.UNIVERSAL_SENTENCES = {
-  version: '만능문장 187 · 2026 최신판',
-  note: 'Part 3 50문장은 시계토끼 공식 무료 자료(2026) 기준, Part 2·4·5는 같은 만능테마로 정리했습니다.',
+  version: "만능문장 202 · 2026 영상 원문판",
+  note: "시계토끼제니쌤 2026 만능문장 187 영상 원문 기준 · 기본 모드 원문 202문장(Part 2 49 · Part 3 47 · Part 4 39 · Part 5 67)",
   groups: [
-    /* ============================ PART 2 ============================ */
     {
-      key: 'p2', part: 2, title: 'Part 2 · 사진 묘사',
-      subtitle: '장소 → 인물 → 사물 → 옷 → 추측 순서로 바로 말하기',
+      key: "p2", part: 2, title: "Part 2 · 사진 묘사",
+      subtitle: "사진 도입 → 위치 → 사람 → 동작 순서로 바로 말하기 (49문장)",
       themes: [
         {
-          title: '장소 · 전체', items: [
-            { en: 'This picture was taken in a large warehouse.', ko: '이 사진은 큰 창고에서 찍었습니다.' },
-            { en: 'This picture was taken on a busy street.', ko: '이 사진은 번화한 거리에서 찍었습니다.' },
-            { en: 'This photo shows the inside of a cafe.', ko: '이 사진은 카페 안쪽 모습을 보여 줍니다.' },
-            { en: 'This picture was taken in a small office.', ko: '이 사진은 작은 사무실에서 찍었습니다.' },
-            { en: 'In this picture, I can see a group of people working.', ko: '이 사진에서는 여러 사람이 일하는 모습이 보입니다.' },
-            { en: 'The picture shows a store with many products.', ko: '이 사진은 상품이 많은 가게를 보여 줍니다.' },
-            { en: 'This picture was taken outdoors on a sunny day.', ko: '이 사진은 화창한 날 야외에서 찍었습니다.' },
-            { en: 'It looks like a busy morning at the office.', ko: '사무실의 바쁜 아침처럼 보입니다.' }
+          title: "사진 도입 · 첫인상", items: [
+            { en: "This is a picture taken at a park.", ko: "이것은 공원에서 찍힌 사진이에요." },
+            { en: "The first thing I can see in this picture is two women.", ko: "이 사진에서 가장 먼저 볼 수 있는 것은 두 명의 여자예요." }
           ]
         },
         {
-          title: '위치 표현', items: [
-            { en: 'In the foreground, there is a wooden table.', ko: '앞쪽에는 나무 탁자가 있습니다.' },
-            { en: 'In the background, I can see tall buildings.', ko: '뒤쪽으로는 높은 건물들이 보입니다.' },
-            { en: 'On the left side, a woman is standing.', ko: '왼쪽에는 여자가 서 있습니다.' },
-            { en: 'On the right side, a man is sitting on a bench.', ko: '오른쪽에는 남자가 벤치에 앉아 있습니다.' },
-            { en: 'In the center of the picture, two people are talking.', ko: '사진 가운데에서 두 사람이 이야기하고 있습니다.' },
-            { en: 'At the top of the picture, there are lights.', ko: '사진 위쪽에는 조명이 있습니다.' },
-            { en: 'Next to the table, there are several boxes.', ko: '탁자 옆에는 상자가 여러 개 있습니다.' },
-            { en: 'Behind the counter, a worker is preparing food.', ko: '카운터 뒤에서 직원이 음식을 준비하고 있습니다.' },
-            { en: 'Across from the window, people are waiting in line.', ko: '창문 건너편에서 사람들이 줄을 서 있습니다.' },
-            { en: 'In the corner of the room, there is a small plant.', ko: '방 구석에는 작은 화분이 있습니다.' }
+          title: "위치 표현", items: [
+            { en: "In the foreground of the picture, I can see a fountain.", ko: "사진의 전경에는 분수대가 보여요." },
+            { en: "In the middle of the picture, I can see a fountain.", ko: "사진의 중앙에는 분수대가 보여요." },
+            { en: "In the background of the picture, I can see a fountain.", ko: "사진의 배경에는 분수대가 보여요." },
+            { en: "On the left side of the picture, there is a sidewalk.", ko: "사진의 왼쪽에는 인도가 있어요." },
+            { en: "On the right side of the picture, there is a sidewalk.", ko: "사진의 오른쪽에는 인도가 있어요." }
           ]
         },
         {
-          title: '사람 · 동작', items: [
-            { en: 'A woman in a white shirt is standing near the window.', ko: '흰 셔츠를 입은 여자가 창문 근처에 서 있습니다.' },
-            { en: 'Two men are talking with each other.', ko: '두 남자가 서로 이야기하고 있습니다.' },
-            { en: 'A man is holding a cup of coffee in his hand.', ko: '한 남자가 손에 커피잔을 들고 있습니다.' },
-            { en: 'Several people are waiting for their turn.', ko: '여러 사람이 자기 차례를 기다리고 있습니다.' },
-            { en: 'A worker is carrying a large box.', ko: '직원이 큰 상자를 나르고 있습니다.' },
-            { en: 'People are sitting around a table.', ko: '사람들이 탁자 주위에 앉아 있습니다.' },
-            { en: 'A woman is looking at her phone.', ko: '여자가 휴대폰을 보고 있습니다.' },
-            { en: 'Someone is walking toward the door.', ko: '누군가 문 쪽으로 걸어가고 있습니다.' },
-            { en: 'A man is pushing a cart full of boxes.', ko: '남자가 상자가 가득한 카트를 밀고 있습니다.' },
-            { en: 'They seem to be coworkers.', ko: '그들은 동료인 것 같습니다.' }
+          title: "사람 · 관계", items: [
+            { en: "Next to her, there is another woman.", ko: "그녀의 옆에 또 다른 여자가 있어요." },
+            { en: "Behind her, I can see two men standing.", ko: "그녀의 뒤에 서 있는 두 명의 남성이 보여요." },
+            { en: "Most of them are wearing formal clothes.", ko: "그들 중 대부분은 정장을 입고 있어요." },
+            { en: "Some of them are wearing casual clothes.", ko: "그들 중 일부는 캐주얼한 옷을 입고 있어요." }
           ]
         },
         {
-          title: '사물 · 배경', items: [
-            { en: 'There are many boxes stacked on the shelves.', ko: '선반 위에는 상자가 많이 쌓여 있습니다.' },
-            { en: 'The room is filled with natural light.', ko: '방 안에 자연광이 가득합니다.' },
-            { en: 'A bicycle is parked next to the bench.', ko: '벤치 옆에 자전거가 세워져 있습니다.' },
-            { en: 'There is a large window on the right.', ko: '오른쪽에 큰 창문이 있습니다.' },
-            { en: 'The tables are arranged in rows.', ko: '탁자들이 줄지어 놓여 있습니다.' },
-            { en: 'I can see some chairs and a desk.', ko: '의자 몇 개와 책상이 보입니다.' },
-            { en: 'There are several posters on the wall.', ko: '벽에는 포스터가 여러 장 붙어 있습니다.' },
-            { en: 'The floor is clean and shiny.', ko: '바닥은 깨끗하고 반짝입니다.' }
+          title: "동작 · 기본", items: [
+            { en: "She is looking at a menu.", ko: "그녀는 메뉴판을 보고 있어요." },
+            { en: "He is writing something down.", ko: "그는 무언가를 적고 있어요." },
+            { en: "He is drinking water.", ko: "그는 물을 마시고 있어요." },
+            { en: "She is serving food to customers.", ko: "그녀는 고객들에게 음식을 제공하고 있어요." },
+            { en: "She is holding a cup.", ko: "그녀는 컵을 들고 있어요." },
+            { en: "They are standing at the cashier.", ko: "그들은 계산대에 있어요." },
+            { en: "They are having a conversation.", ko: "그들은 대화를 나누고 있어요." },
+            { en: "She is looking into a bag.", ko: "그녀는 가방 안을 들여다보고 있어요." },
+            { en: "He is helping customers.", ko: "그는 고객들을 돕고 있어요." },
+            { en: "They are sitting at a table.", ko: "그들은 테이블에 앉아 있어요." }
           ]
         },
         {
-          title: '옷 · 세부', items: [
-            { en: 'She is wearing a blue jacket and jeans.', ko: '그녀는 파란 재킷과 청바지를 입고 있습니다.' },
-            { en: 'He has short dark hair and glasses.', ko: '그는 짧은 검은 머리에 안경을 쓰고 있습니다.' },
-            { en: 'They are wearing white uniforms.', ko: '그들은 흰색 유니폼을 입고 있습니다.' },
-            { en: 'She is carrying a black bag on her shoulder.', ko: '그녀는 어깨에 검은 가방을 메고 있습니다.' },
-            { en: 'He is wearing a helmet and gloves.', ko: '그는 헬멧과 장갑을 착용하고 있습니다.' },
-            { en: 'Her hair is tied back.', ko: '그녀의 머리는 묶여 있습니다.' }
+          title: "동작 · 쇼핑", items: [
+            { en: "He is looking for something.", ko: "그는 무언가를 찾고 있어요." },
+            { en: "He is handing over a credit card.", ko: "그는 신용 카드를 건네주고 있어요." },
+            { en: "He is pushing a cart.", ko: "그는 카트를 밀고 있어요." },
+            { en: "He is looking at a product.", ko: "그는 제품을 보고 있어요." },
+            { en: "They are waiting in line.", ko: "그들은 줄을 서서 기다리고 있어요." },
+            { en: "They are arranging items.", ko: "그들은 물건들을 정리하고 있어요." },
+            { en: "She is holding a shopping bag.", ko: "그녀는 쇼핑백을 들고 있어요." },
+            { en: "He is reaching for an item.", ko: "그는 물건을 집으려고 손을 뻗고 있어요." },
+            { en: "He is holding a plastic bag.", ko: "그는 비닐봉지를 들고 있어요." },
+            { en: "He is raising his hand.", ko: "그는 한 손을 들고 있어요." }
           ]
         },
         {
-          title: '추측 · 마무리', items: [
-            { en: 'It looks like they are taking a short break.', ko: '그들은 잠깐 쉬고 있는 것 같습니다.' },
-            { en: 'They seem to be preparing for a meeting.', ko: '그들은 회의를 준비하는 것 같습니다.' },
-            { en: 'It looks like a very busy place.', ko: '아주 바쁜 장소처럼 보입니다.' },
-            { en: 'They probably work at this store.', ko: '그들은 아마 이 가게에서 일하는 것 같습니다.' },
-            { en: 'Everyone seems to be focused on their work.', ko: '모두 자기 일에 집중하는 것 같습니다.' },
-            { en: 'The man looks tired after a long day.', ko: '그 남자는 긴 하루를 보낸 뒤 피곤해 보입니다.' }
+          title: "동작 · 사무", items: [
+            { en: "She is holding a document.", ko: "그녀는 문서를 들고 있어요." },
+            { en: "He is making a presentation.", ko: "그는 발표를 하고 있어요." },
+            { en: "He is using a tablet PC.", ko: "그는 태블릿을 사용하고 있어요." },
+            { en: "They are reading a document.", ko: "그들은 문서를 읽고 있어요." }
+          ]
+        },
+        {
+          title: "옷 · 세부 동작", items: [
+            { en: "He is hanging his clothes on a rack.", ko: "그는 옷걸리에 옷을 걸고 있어요." },
+            { en: "She is picking up a piece of paper.", ko: "그녀는 종이 한 장을 줍고 있어요." }
+          ]
+        },
+        {
+          title: "야외 · 이동", items: [
+            { en: "There is a man taking a picture.", ko: "사진을 찍고 있는 한 남자가 있어요." },
+            { en: "She is walking a dog.", ko: "그녀는 개를 산책시키고 있어요." },
+            { en: "He is lying on the ground.", ko: "그는 바닥에 누워 있어요." },
+            { en: "She is pushing a baby stroller.", ko: "그녀는 유모차를 밀고 있어요." },
+            { en: "He is riding a boat.", ko: "그는 보트를 타고 있어요." },
+            { en: "He is loading a box into a truck.", ko: "그는 트럭에 상자를 싣고 있어요." },
+            { en: "He is relaxing on a beach chair.", ko: "그는 해변 의자에서 쉬고 있어요." },
+            { en: "They are walking down the stairs.", ko: "그들은 계단을 내려가고 있어요." },
+            { en: "They are crossing the street.", ko: "그들은 길을 건너고 있어요." },
+            { en: "They are walking on the street.", ko: "그들은 길을 걸어가고 있어요." },
+            { en: "She is looking at a smartphone.", ko: "그녀는 스마트폰을 보고 있어요." },
+            { en: "They are performing.", ko: "그들은 공연하고 있어요." }
           ]
         }
       ]
     },
-
-    /* ============================ PART 3 ============================ */
     {
-      key: 'p3', part: 3, title: 'Part 3 · 질문에 답하기',
-      subtitle: '50문장 · 시계토끼 공식 무료 자료(2026) 그대로',
+      key: "p3", part: 3, title: "Part 3 · 질문에 답하기",
+      subtitle: "47문장 · 영상 원문 그대로 (비용·시간 → 정보 → 장소 → 예산 → 경험 → 제품 → 만족 → 사람)",
       themes: [
         {
-          title: '01–10', items: [
-            { en: "It relieves my stress. I'm stressed out these days. So, I need this.", ko: '이것은 나의 스트레스를 풀어 준다. 나는 요즘 스트레스를 많이 받았다. 그래서 이것이 필요하다.' },
-            { en: "It's cheaper, so I can save money.", ko: '이것은 더 싸서 돈을 절약할 수 있다.' },
-            { en: 'The price is reasonable.', ko: '가격이 저렴하다.' },
-            { en: "It's faster, so I can save time.", ko: '이것은 더 빨라서 시간을 절약할 수 있다.' },
-            { en: 'I can get a lot of useful information from my friends.', ko: '나는 친구들에게서 많은 유용한 정보를 얻을 수 있다.' },
-            { en: 'I can get a lot of useful information from books.', ko: '나는 책에서 많은 유용한 정보를 얻을 수 있다.' },
-            { en: 'I can get a lot of useful information on the Internet.', ko: '나는 인터넷에서 많은 유용한 정보를 얻을 수 있다.' },
-            { en: "It's more reliable, so the information is more trustworthy.", ko: '이것은 더 믿을 만해서 정보가 더 신뢰가 간다.' },
-            { en: 'I can get information anytime anywhere on my smartphone.', ko: '나는 정보를 언제 어디서나 내 스마트폰으로 얻을 수 있다.' },
-            { en: 'It is more personal, and builds a closer relationship.', ko: '이것은 더 개인적이고 더 밀접한 인간관계를 쌓을 수 있다.' }
+          title: "추천 이유 · 비용·시간", items: [
+            { en: "It relieves my stress. I'm stressed out these days, so I need it.", ko: "그것은 저의 스트레스를 풀어 줘요. 저는 요즘 스트레스를 많이 받아요. 그래서 그것이 필요해요." },
+            { en: "It's cheaper, so I can save money.", ko: "그것은 더 저렴해서 저는 돈을 절약할 수 있어요." },
+            { en: "The price is reasonable.", ko: "가격이 합리적이에요." },
+            { en: "It's faster, so I can save time.", ko: "그것은 더 빨라서 나는 시간을 절약할 수 있어요." }
           ]
         },
         {
-          title: '11–22', items: [
-            { en: 'It causes less misunderstanding.', ko: '이것은 오해를 덜 불러일으킨다.' },
-            { en: "It's my favorite thing to do.", ko: '이것은 내가 가장 좋아하는 일이다.' },
-            { en: 'It makes me happy, and I can forget about my worries.', ko: '이것은 나를 행복하게 해주고, 나는 걱정 근심을 잊을 수 있다.' },
-            { en: 'It has great facilities.', ko: '이것은 좋은 시설을 가지고 있다.' },
-            { en: "It's a well-liked place, so people love it.", ko: '이곳은 인기 있는 곳이라 사람들이 좋아한다.' },
-            { en: "I'm a student, so my budget is tight.", ko: '나는 학생이라 예산이 빠듯하다.' },
-            { en: "I can't afford to buy expensive things.", ko: '나는 비싼 것을 살 여유가 없다.' },
-            { en: "I don't want to waste too much money on that.", ko: '나는 그것에 지나치게 많은 돈을 쓰고 싶지 않다.' },
-            { en: "It's a waste of money.", ko: '이것은 돈 낭비다.' },
-            { en: "I'm a student and I'm so busy with my school work.", ko: '나는 학생이고 학업에 바쁘다.' },
-            { en: "I don't have much time.", ko: '나는 시간이 많이 없다.' },
-            { en: "I don't want to waste too much time on that.", ko: '나는 그것에 지나치게 많은 시간을 낭비하기 싫다.' }
+          title: "정보 · 신뢰", items: [
+            { en: "I can get a lot of useful information from my friends.", ko: "저는 친구들에게서 많은 유용한 정보를 얻을 수 있어요." },
+            { en: "It's more reliable, so the information is more trustworthy.", ko: "그것은 더 믿을 만해서 정보가 더 신뢰가 가요." },
+            { en: "I can get information anytime, anywhere on my smartphone.", ko: "언제 어디서나 내 스마트폰으로 정보를 얻을 수 있어요." },
+            { en: "It has great facilities.", ko: "그것은 좋은 시설들을 가지고 있어요." }
           ]
         },
         {
-          title: '23–33', items: [
-            { en: "It's a waste of time.", ko: '이것은 시간 낭비다.' },
-            { en: "It's more fun and entertaining, so I don't get bored.", ko: '이것은 더 재밌고 즐거움을 준다. 그래서 나는 지루해지지 않는다.' },
-            { en: "I think it's more fun to do things in a group.", ko: '나는 같이 하는 것이 더 재미있다고 생각한다.' },
-            { en: 'I can meet new people and make friends.', ko: '나는 새로운 사람을 만나고 친구를 만들 수 있다.' },
-            { en: 'I feel more comfortable and I can focus better.', ko: '나는 더 편안함을 느끼고 더 잘 집중할 수 있다.' },
-            { en: "I don't have to waste time waiting for other people.", ko: '나는 다른 사람들을 기다리느라 시간을 낭비할 필요가 없다.' },
-            { en: 'I feel more comfortable at home.', ko: '나는 집에서 더 편안함을 느낀다.' },
-            { en: "I can save time because I don't have to waste time going out.", ko: '나는 시간을 절약할 수 있다. 왜냐하면 밖에 나가느라 시간을 낭비할 필요가 없기 때문이다.' },
-            { en: "They are too old, so I think it's good to have new ones.", ko: '그것들은 너무 오래되어서 새로운 것이 생기면 좋을 것 같다.' },
-            { en: "They are too outdated, so I think it's good to have new ones.", ko: '그것들은 너무 구식이어서 새로운 것이 있으면 더 나을 것 같다.' },
-            { en: 'If we have more stores here, it would be more convenient.', ko: '여기에 더 많은 가게가 있다면 더 편리할 것이다.' }
+          title: "장소 · 시설", items: [
+            { en: "It's a well-liked place, so people love it.", ko: "그곳은 인기 있는 곳이라 사람들이 아주 좋아해요." },
+            { en: "They are too old, so I think it's good to have new ones.", ko: "그것들은 너무 오래되어서 새로운 것이 생기면 좋을 것 같아요." },
+            { en: "If we had more stores here, it would be more convenient.", ko: "여기에 더 많은 가게들이 있다면 더 편리할 거예요." }
           ]
         },
         {
-          title: '34–43', items: [
-            { en: "It's very necessary for me.", ko: '이것은 나에게 매우 필요한 것이다.' },
-            { en: 'I frequently use it.', ko: '나는 그것을 자주 이용한다.' },
-            { en: 'It makes me happy and I can have a great experience.', ko: '이것은 나를 행복하게 해주고 나는 좋은 경험을 할 수 있다.' },
-            { en: 'They provide a happy environment and a pleasant experience.', ko: '그들은 행복한 분위기와 기분 좋은 경험을 제공한다.' },
-            { en: "It's more reliable and I can trust the product.", ko: '이것은 더 믿을 만해서 나는 그 제품을 신뢰할 수 있다.' },
-            { en: "It's a popular item, so people will love it.", ko: '이것은 인기 있는 아이템이라 사람들이 좋아할 것이다.' },
-            { en: 'It has sentimental value.', ko: '이것은 의미가 깊다.' },
-            { en: 'I like to try new things.', ko: '나는 새로운 것을 시도해 보는 것을 좋아한다.' },
-            { en: "It's a good gift.", ko: '이것은 좋은 선물이다.' },
-            { en: "It's part of my routine.", ko: '이것은 내 일상의 일부이다.' }
+          title: "학생 · 예산·시간", items: [
+            { en: "I'm a student, so my budget is tight.", ko: "저는 학생이라 예산이 빠듯해요." },
+            { en: "I can't afford to buy expensive things.", ko: "저는 비싼 것을 살 여유가 없어요." },
+            { en: "I don't want to waste too much money on that.", ko: "저는 그것에 돈을 너무 많이 낭비하고 싶지 않아요." },
+            { en: "It's a waste of money.", ko: "그건 돈 낭비예요." },
+            { en: "I'm a student, so I'm busy with my school work.", ko: "저는 학생이어서 학업에 바빠요." },
+            { en: "I don't have much time.", ko: "저는 시간이 별로 없어요." },
+            { en: "I don't want to waste time on that.", ko: "저는 그것에 시간을 낭비하고 싶지 않아요." },
+            { en: "It's a waste of time.", ko: "그것은 시간 낭비예요." }
           ]
         },
         {
-          title: '44–50', items: [
-            { en: "It's my habit.", ko: '이것은 내 습관이다.' },
-            { en: 'I really liked it.', ko: '나는 그것이 정말 좋았다.' },
-            { en: 'It was great.', ko: '그것은 훌륭했다.' },
-            { en: 'It was awesome.', ko: '그것은 매우 근사했다.' },
-            { en: "It's cheaper and faster.", ko: '이것은 더 싸고 빠르다.' },
-            { en: 'It is very convenient and useful.', ko: '이것은 매우 편리하고 유용하다.' },
-            { en: 'It is very helpful for me.', ko: '이것은 나에게 매우 도움이 된다.' }
+          title: "필요 · 경험", items: [
+            { en: "It's necessary for me.", ko: "그것은 저한테 꼭 필요해요." },
+            { en: "I frequently use it.", ko: "저는 그것을 자주 이용해요." },
+            { en: "It makes me happy and I can have a great experience.", ko: "그것은 저를 행복하게 해주고 좋은 경험을 할 수 있게 해 줘요." },
+            { en: "They provide a good environment and a pleasant experience.", ko: "그들은 좋은 환경과 즐거운 경험을 제공해요." },
+            { en: "I like to try new things.", ko: "저는 새로운 것들을 도전해 보는 것을 좋아해요." }
+          ]
+        },
+        {
+          title: "제품 · 신뢰·인기", items: [
+            { en: "It's reliable, so I can trust the product.", ko: "그것은 믿을 만해서 저는 그 제품을 신뢰할 수 있어요." },
+            { en: "It's a popular item, so people will love it.", ko: "그것은 인기 있는 것이라 사람들이 좋아할 거예요." },
+            { en: "It has sentimental value.", ko: "그것은 정서적인 가치가 담겨 있어요." },
+            { en: "It's a good gift.", ko: "그것은 좋은 선물이에요." }
+          ]
+        },
+        {
+          title: "습관 · 만족", items: [
+            { en: "It's part of my routine.", ko: "그것은 제 일상의 일부예요." },
+            { en: "It's my habit.", ko: "그것은 제 습관이에요." },
+            { en: "I really liked it.", ko: "저는 그것이 정말 좋았어요." },
+            { en: "It was great.", ko: "그것은 훌륭했어요." },
+            { en: "It was awesome.", ko: "그것은 근사했어요." },
+            { en: "It's cheaper and faster.", ko: "그것은 더 싸고 더 빨라요." },
+            { en: "It's very convenient and useful.", ko: "그것은 매우 편리하고 유용해요." },
+            { en: "It's very helpful to me.", ko: "그것은 저에게 매우 도움이 돼요." },
+            { en: "It's my favorite thing to do.", ko: "그것은 제가 가장 좋아하는 일이에요." }
+          ]
+        },
+        {
+          title: "즐거움 · 사람", items: [
+            { en: "It makes me happy, so I can forget about my worries.", ko: "그것은 저를 행복하게 해 줘서 저는 걱정을 잊을 수 있어요." },
+            { en: "It's more fun and entertaining, so I don't get bored.", ko: "그것은 더 재미있고 즐거움을 줘서 저는 지루해지지 않아요." },
+            { en: "I think it's more fun to do things in a group.", ko: "저는 같이 하는 것이 더 재미있다고 생각해요." },
+            { en: "I can meet new people and make friends.", ko: "저는 새로운 사람들을 만날 수 있고 친구들을 사귈 수 있어요." },
+            { en: "I feel more comfortable and I can focus better.", ko: "저는 더 편안함을 느끼고 더 잘 집중할 수 있어요." },
+            { en: "I don't have to waste time waiting for others.", ko: "저는 다른 사람들을 기다리느라 시간을 낭비할 필요가 없어요." },
+            { en: "I feel more comfortable at home.", ko: "저는 집에서 더 편안함을 느껴요." },
+            { en: "I can save time because I don't have to waste time going out.", ko: "외출하느라 시간을 낭비할 필요가 없기 때문에 저는 시간을 절약할 수 있어요." },
+            { en: "It's more personal and builds a closer relationship.", ko: "그것은 더 개인적이고 더 밀접한 관계를 쌓을 수 있어요." },
+            { en: "It causes less misunderstanding.", ko: "그것은 오해를 덜 불러일으켜요." }
           ]
         }
       ]
     },
-
-    /* ============================ PART 4 ============================ */
     {
-      key: 'p4', part: 4, title: 'Part 4 · 표 보고 답하기',
-      subtitle: '일정 → 정정 → 인물·장소 → 두 항목 순서',
+      key: "p4", part: 4, title: "Part 4 · 표 보고 답하기",
+      subtitle: "일정·정정 → 여행 일정 → 경력·자격 → 수강 안내 (39문장)",
       themes: [
         {
-          title: '첫 항목 · 일정', items: [
-            { en: 'The first session is at nine a.m.', ko: '첫 세션은 오전 9시입니다.' },
-            { en: 'The first book will be released on September 3rd.', ko: '첫 번째 책은 9월 3일에 출간됩니다.' },
-            { en: 'The event starts at ten o’clock in the morning.', ko: '행사는 오전 10시에 시작합니다.' },
-            { en: 'It will take place on Friday, May 16th.', ko: '그것은 5월 16일 금요일에 열립니다.' },
-            { en: 'The meeting is scheduled for next Monday.', ko: '회의는 다음 주 월요일로 예정되어 있습니다.' },
-            { en: 'The earliest session begins at 9:30 a.m.', ko: '가장 이른 세션은 오전 9시 30분에 시작합니다.' },
-            { en: 'It is held in the Grand Hall.', ko: '그것은 그랜드 홀에서 열립니다.' },
-            { en: 'The first interview is with Sarah Kim.', ko: '첫 인터뷰는 사라 김과 함께합니다.' }
+          title: "일정 · 장소", items: [
+            { en: "The conference will be held on June 20th at Hilton Hotel.", ko: "회의가 6월 20일에 힐튼 호텔에서 개최될 예정이에요." },
+            { en: "The meeting will start at 9 a.m.", ko: "미팅은 오전 9시에 시작할 거예요." },
+            { en: "The seminar will end at 5 p.m.", ko: "세미나는 오후 5시에 끝날 거예요." }
           ]
         },
         {
-          title: '정정 · 변경', items: [
-            { en: 'It was originally scheduled for October 15th, but it has been delayed to November.', ko: '원래 10월 15일로 예정되어 있었지만 11월로 연기되었습니다.' },
-            { en: 'The session has been moved to 5:30 p.m.', ko: '그 세션은 오후 5시 30분으로 옮겨졌습니다.' },
-            { en: 'The event has been canceled.', ko: '그 행사는 취소되었습니다.' },
-            { en: 'The time has been changed to three o’clock.', ko: '시간이 3시로 변경되었습니다.' },
-            { en: 'It was supposed to be on Tuesday, but it was rescheduled.', ko: '화요일 예정이었지만 일정이 변경되었습니다.' },
-            { en: 'The title has a line through it because it was delayed.', ko: '그 제목에 줄이 그어진 것은 연기되었기 때문입니다.' },
-            { en: 'The room has been changed to Room 201.', ko: '장소가 201호로 변경되었습니다.' },
-            { en: 'The second session is now at a different time.', ko: '두 번째 세션은 이제 다른 시간에 진행됩니다.' }
+          title: "정정 표현", items: [
+            { en: "No, I'm afraid that you have the wrong information. Actually, the registration and coffee session will start at 9 a.m.", ko: "아니요, 유감스럽지만 잘못 알고 계십니다. 사실은 등록 및 커피 타임은 오전 9시에 시작할 거예요." },
+            { en: "There are two sessions. First, at 1 p.m., there is a workshop on social media marketing by Ray Kingston. Next, at 2:30 p.m., there is a discussion on appealing to sports fans through marketing by Kevin Delmont.", ko: "두 개의 세션이 있어요. 먼저 오후 1시에는 레이 킹스턴의 소셜 미디어 마케팅에 관한 워크숍이 있어요. 다음으로 오후 2시 30분에는 마케팅을 통해 스포츠 팬들에게 어필하기에 대한 케빈 델몬트의 토론이 있어요." }
           ]
         },
         {
-          title: '인물 · 장소', items: [
-            { en: 'The speaker is L. Moreno.', ko: '연사는 L. Moreno입니다.' },
-            { en: 'It was written by J. Bennett.', ko: '그것은 J. Bennett이 썼습니다.' },
-            { en: 'It will be held in Room 202.', ko: '그것은 202호에서 열립니다.' },
-            { en: 'The interview is with David Park from Hanul University.', ko: '인터뷰는 한울대학교의 David Park과 함께합니다.' },
-            { en: 'The session will be led by Dr. A. Fischer.', ko: '그 세션은 A. Fischer 박사가 진행합니다.' },
-            { en: 'The reception will take place on the rooftop lounge.', ko: '리셉션은 옥상 라운지에서 열립니다.' }
+          title: "여행 일정", items: [
+            { en: "You will depart from San Francisco at 10 a.m.", ko: "당신은 오전 10시에 샌프란시스코에서 출발할 거예요." },
+            { en: "You will arrive in Los Angeles at 3 p.m.", ko: "당신은 오후 3시에 로스앤젤레스에 도착할 거예요." },
+            { en: "You will take Korean Air 105.", ko: "당신은 대한항공 105편을 탈 거예요." },
+            { en: "You will stay at Glen Hotel.", ko: "당신은 글렌 호텔에 머무를 거예요." },
+            { en: "You will have lunch.", ko: "당신은 점심 식사를 할 거예요." },
+            { en: "You will have dinner.", ko: "당신은 저녁 식사를 할 거예요." },
+            { en: "You will have a meeting.", ko: "당신은 회의를 할 거예요." },
+            { en: "You will give a speech.", ko: "당신은 연설을 할 거예요." },
+            { en: "You will give a presentation.", ko: "당신은 프레젠테이션을 할 거예요." },
+            { en: "You will give a lecture.", ko: "당신은 강의를 할 거예요." }
           ]
         },
         {
-          title: '두 항목 비교', items: [
-            { en: 'The first one is A Map of Small Things, and the second is Paper Lanterns.', ko: '첫 번째는 A Map of Small Things이고 두 번째는 Paper Lanterns입니다.' },
-            { en: 'First, there is a session at 10:30, and second, one at 2:30.', ko: '먼저 10시 30분 세션이 있고, 두 번째로 2시 30분 세션이 있습니다.' },
-            { en: 'Both books are published by Maple Press.', ko: '두 책 모두 Maple Press에서 출간됩니다.' },
-            { en: 'The earlier session is at 1:30, and the later one is at 3:00.', ko: '이른 세션은 1시 30분, 늦은 세션은 3시입니다.' },
-            { en: 'She has two books on the schedule.', ko: '그녀의 책 두 권이 일정에 있습니다.' },
-            { en: 'There are two sessions by the same speaker.', ko: '같은 연사의 세션이 두 개 있습니다.' }
+          title: "취소 · 연기 · 조정", items: [
+            { en: "There was supposed to be an interview, but it has been canceled.", ko: "인터뷰가 예정되어 있었으나 취소되었어요." },
+            { en: "There was supposed to be a meeting, but it has been postponed.", ko: "미팅이 예정되어 있었으나 연기되었어요." },
+            { en: "There was supposed to be a meeting with Jane White at 2 p.m. on Tuesday, but it has been rescheduled to Friday.", ko: "화요일 오후 2시에 제인 화이트 씨와의 미팅이 예정되어 있었으나 금요일로 조정되었어요." }
           ]
         },
         {
-          title: '부가 정보 · 마무리', items: [
-            { en: 'There are no special events for that book.', ko: '그 책에는 특별한 행사가 없습니다.' },
-            { en: 'The session runs for sixty minutes.', ko: '세션은 60분 동안 진행됩니다.' },
-            { en: 'It is a limited edition.', ko: '그것은 한정판입니다.' },
-            { en: 'You can sign up at the front desk by Friday.', ko: '금요일까지 안내 데스크에서 신청할 수 있습니다.' },
-            { en: 'The reception ends at eight p.m.', ko: '리셉션은 오후 8시에 끝납니다.' },
-            { en: 'All interviews are held in Meeting Room B.', ko: '모든 인터뷰는 B 회의실에서 열립니다.' }
+          title: "경력 · 학력", items: [
+            { en: "She got a master's degree in design from Vancouver Art University in 2010.", ko: "그녀는 2010년에 밴쿠버 예술대학교에서 디자인 전공으로 석사학위를 취득했어요." },
+            { en: "From 2015 to 2017, she worked at Jasper Fashion magazine as a director.", ko: "2015년부터 2017년까지 그녀는 재스퍼 패션 잡지사에서 이사로 일했어요." },
+            { en: "From 2017 up to now, she has worked at Toronto Fashion magazine as a chief editor.", ko: "2017년부터 지금까지 그녀는 토론토 패션 잡지사에서 편집장으로 일해오고 있어요." }
+          ]
+        },
+        {
+          title: "자격 · 능력", items: [
+            { en: "I think she is qualified because", ko: "저는 그녀가 자격을 갖췄다고 생각해요. 왜냐하면" },
+            { en: "He is fluent in Spanish.", ko: "그는 스페인어를 유창하게 구사해요." },
+            { en: "She is certified in Pilates.", ko: "그녀는 필라테스 자격증이 있어요." },
+            { en: "He has experience in education.", ko: "그는 교육 분야의 경험이 있어요." }
+          ]
+        },
+        {
+          title: "면접 · 지원자", items: [
+            { en: "You will interview Jessica Anderson at 9 a.m.", ko: "당신은 제시카 앤더슨과 오전 9시에 면접을 볼 거예요." },
+            { en: "There is an interview with John White from Echo Electronics, who is applying for the marketing director position.", ko: "마케팅 부장직에 지원하는 에코전자의 존 화이트 씨와 면접이 있어요." },
+            { en: "She has five years of experience.", ko: "그녀는 5년의 경력이 있어요." },
+            { en: "He is applying for the editor position.", ko: "그는 편집자 직책에 지원하고 있어요." }
+          ]
+        },
+        {
+          title: "수강 안내 · 비용", items: [
+            { en: "You have to pay for the oil painting class.", ko: "유화 수업으로 20달러를 지불하셔야 해요." },
+            { en: "It's $20.", ko: "그것은 20달러예요." },
+            { en: "You should register by January 3rd.", ko: "1월 3일까지 등록하셔야 해요." },
+            { en: "If you are a member, it's $20.", ko: "당신이 회원이라면 20달러예요." },
+            { en: "It's free.", ko: "그것은 무료예요." },
+            { en: "It's for members.", ko: "그것은 회원들을 위한 것이에요." }
+          ]
+        },
+        {
+          title: "수업 · 강사", items: [
+            { en: "There is a cooking class for beginners.", ko: "초보자를 위한 요리 수업이 있어요." },
+            { en: "Sean Kim will teach the painting class.", ko: "션 김 강사가 회화 수업을 지도할 거예요." },
+            { en: "There is a class on French art history.", ko: "프랑스 예술사에 관한 수업이 있어요." },
+            { en: "Jennifer Houston will teach a class on computer skills.", ko: "제니퍼 휴스턴 강사가 컴퓨터 기술에 관한 수업을 지도할 예정이에요." }
           ]
         }
       ]
     },
-
-    /* ============================ PART 5 ============================ */
     {
-      key: 'p5', part: 5, title: 'Part 5 · 의견 제시',
-      subtitle: '의견 → 이유 2개 → 예시 → 결론 60초 뼈대',
+      key: "p5", part: 5, title: "Part 5 · 의견 제시",
+      subtitle: "찬성·반대 이유 → 경제·재택·인터넷 → 직장·고객 → 건강·환경 → 과거와 현재 (67문장)",
       themes: [
         {
-          title: '의견 제시', items: [
-            { en: 'I agree that companies should provide free snacks to their employees.', ko: '회사가 직원들에게 무료 간식을 제공해야 한다는 데 동의합니다.' },
-            { en: 'I disagree with the idea that students should wear uniforms.', ko: '학생들이 교복을 입어야 한다는 생각에 동의하지 않습니다.' },
-            { en: 'I think it is a good idea to work from home.', ko: '재택근무를 하는 것은 좋은 생각이라고 생각합니다.' },
-            { en: 'In my opinion, online shopping is better than shopping in stores.', ko: '제 생각에는 온라인 쇼핑이 매장 쇼핑보다 낫습니다.' },
-            { en: 'I believe that everyone should exercise regularly.', ko: '모든 사람이 규칙적으로 운동해야 한다고 생각합니다.' },
-            { en: 'I prefer to study in the morning.', ko: '저는 아침에 공부하는 것을 더 선호합니다.' },
-            { en: 'I don’t think it is necessary to have a car in the city.', ko: '도시에서 차가 꼭 필요하다고는 생각하지 않습니다.' },
-            { en: 'I think it is better to travel alone.', ko: '혼자 여행하는 것이 더 좋다고 생각합니다.' },
-            { en: 'I agree that we should protect the environment.', ko: '우리가 환경을 보호해야 한다는 데 동의합니다.' },
-            { en: 'I believe that reading books is more useful than watching videos.', ko: '책 읽기가 영상 시청보다 더 유용하다고 생각합니다.' }
+          title: "찬성 · 배움과 경험", items: [
+            { en: "They can learn new things.", ko: "그들은 새로운 것들을 배울 수 있어요." },
+            { en: "They can meet new people and expand their network.", ko: "그들은 새로운 사람들을 만나고 인맥을 넓힐 수 있어요." },
+            { en: "They can have a lot of new experiences and broaden their perspective.", ko: "그들은 많은 것을 경험하고 그들의 견문을 넓힐 수 있어요." }
           ]
         },
         {
-          title: '이유 도입', items: [
-            { en: 'I have two reasons.', ko: '두 가지 이유가 있습니다.' },
-            { en: 'There are two main reasons.', ko: '두 가지 주요 이유가 있습니다.' },
-            { en: 'I have a couple of reasons for this.', ko: '여기에는 몇 가지 이유가 있습니다.' },
-            { en: 'Let me explain why.', ko: '왜 그런지 설명하겠습니다.' },
-            { en: 'I would like to give two reasons.', ko: '두 가지 이유를 말씀드리겠습니다.' },
-            { en: 'There are several reasons why I think so.', ko: '제가 그렇게 생각하는 데는 여러 이유가 있습니다.' },
-            { en: 'I have two reasons to support my opinion.', ko: '제 의견을 뒷받침할 두 가지 이유가 있습니다.' },
-            { en: 'Let me tell you why I think this way.', ko: '제가 이렇게 생각하는 이유를 말씀드릴게요.' }
+          title: "반대 · 성숙하지 못함", items: [
+            { en: "They can't make good decisions because they are not mature enough.", ko: "그들은 올바른 결정을 하지 못하는데 왜냐하면 그들은 아직 충분히 성숙하지 않기 때문이에요." },
+            { en: "They will be distracted.", ko: "그들은 집중력이 분산될 거예요." },
+            { en: "They can't focus on their studies.", ko: "그들은 공부에 집중할 수가 없어요." },
+            { en: "They can't focus on their work.", ko: "그들은 일에 집중할 수가 없어요." },
+            { en: "They can't get good grades at school.", ko: "그들은 학교에서 좋은 성적을 받을 수 없어요." },
+            { en: "They will fall behind in class.", ko: "그들은 학급에서 뒤처질 거예요." },
+            { en: "They can't work efficiently.", ko: "그들은 효율적으로 일할 수 없어요." }
           ]
         },
         {
-          title: '이유 1 · First', items: [
-            { en: 'First, it saves a lot of time.', ko: '첫째, 시간을 많이 절약해 줍니다.' },
-            { en: 'First, it relieves my stress.', ko: '첫째, 스트레스를 풀어 줍니다.' },
-            { en: 'First, it is much cheaper than other options.', ko: '첫째, 다른 선택지보다 훨씬 저렴합니다.' },
-            { en: 'First, it makes my daily life more convenient.', ko: '첫째, 일상생활을 더 편리하게 해 줍니다.' },
-            { en: 'First, it helps me stay healthy.', ko: '첫째, 건강을 유지하는 데 도움이 됩니다.' },
-            { en: 'First, I can get a lot of useful information from it.', ko: '첫째, 그것에서 유용한 정보를 많이 얻을 수 있습니다.' },
-            { en: 'First, it helps me build closer relationships with people.', ko: '첫째, 사람들과 더 가까운 관계를 쌓는 데 도움이 됩니다.' },
-            { en: 'First, it is very helpful for my work.', ko: '첫째, 제 일에 매우 도움이 됩니다.' },
-            { en: 'First, it gives me a chance to try new things.', ko: '첫째, 새로운 것을 시도할 기회를 줍니다.' },
-            { en: 'First, it makes me feel more comfortable.', ko: '첫째, 더 편안하게 느끼게 해 줍니다.' }
+          title: "경제 · 급여·생활비", items: [
+            { en: "They can save money.", ko: "그들은 돈을 절약할 수 있어요." },
+            { en: "The cost of living is too high.", ko: "생활비가 너무 비싸요." },
+            { en: "They can't make a living.", ko: "그들은 생계를 유지할 수 없어요." },
+            { en: "I can get a high salary.", ko: "저는 높은 급여를 받을 수 있어요." },
+            { en: "I can get a higher salary.", ko: "저는 더 높은 급여를 받을 수 있어요." },
+            { en: "That's a good investment because it makes lives better.", ko: "그것은 삶을 더 낫게 만들어 주기 때문에 좋은 투자예요." }
           ]
         },
         {
-          title: '예시 · For example', items: [
-            { en: 'For example, I use my smartphone to check the schedule every day.', ko: '예를 들어, 저는 매일 스마트폰으로 일정을 확인합니다.' },
-            { en: 'For example, when I worked at my previous company, I used it every day.', ko: '예를 들어, 이전 회사에서 일할 때 저는 그것을 매일 사용했습니다.' },
-            { en: 'For instance, last year I joined a hiking club.', ko: '예를 들어, 작년에 저는 등산 동호회에 가입했습니다.' },
-            { en: 'For example, my coworkers and I always share snacks in the office.', ko: '예를 들어, 저와 동료들은 사무실에서 항상 간식을 나눠 먹습니다.' },
-            { en: 'For instance, I can save about ten dollars a month.', ko: '예를 들어, 한 달에 10달러 정도를 절약할 수 있습니다.' },
-            { en: 'For example, I study English for thirty minutes every morning.', ko: '예를 들어, 저는 매일 아침 30분씩 영어를 공부합니다.' },
-            { en: 'For example, I met many new people at the gym.', ko: '예를 들어, 헬스장에서 새로운 사람들을 많이 만났습니다.' },
-            { en: 'For instance, when I moved to a new city, it helped me a lot.', ko: '예를 들어, 새 도시로 이사했을 때 그것이 큰 도움이 되었습니다.' },
-            { en: 'For example, I felt much less stressed after I started it.', ko: '예를 들어, 그것을 시작한 뒤 스트레스를 훨씬 덜 받았습니다.' }
+          title: "재택근무 · 유연성", items: [
+            { en: "They can focus better.", ko: "그들은 더 잘 집중할 수 있어요." },
+            { en: "They will not be distracted by others.", ko: "그들은 다른 사람들 때문에 방해받지 않을 거예요." },
+            { en: "They can set their own schedule.", ko: "그들은 그들만의 일정을 짤 수 있어요." },
+            { en: "They can have more freedom.", ko: "그들은 더 많은 자유를 가질 수 있어요." },
+            { en: "They can get information and share it with other people.", ko: "그들은 정보를 얻고 그것을 다른 사람들과 공유할 수 있어요." },
+            { en: "It feels more like a family.", ko: "그것은 더 가족처럼 느껴져요." }
           ]
         },
         {
-          title: '이유 2 · Second · Also', items: [
-            { en: 'Second, it makes me happy.', ko: '둘째, 저를 행복하게 해 줍니다.' },
-            { en: 'Second, it helps me save money.', ko: '둘째, 돈을 절약하는 데 도움이 됩니다.' },
-            { en: 'Second, it is more convenient for busy people.', ko: '둘째, 바쁜 사람들에게 더 편리합니다.' },
-            { en: 'Second, I can spend more time with my family.', ko: '둘째, 가족과 더 많은 시간을 보낼 수 있습니다.' },
-            { en: 'Second, it improves my concentration.', ko: '둘째, 집중력을 높여 줍니다.' },
-            { en: 'Also, it is good for the environment.', ko: '또한 환경에도 좋습니다.' },
-            { en: 'Second, it gives people more choices.', ko: '둘째, 사람들에게 더 많은 선택지를 줍니다.' },
-            { en: 'Also, it is a great way to meet new people.', ko: '또한 새로운 사람을 만나는 좋은 방법입니다.' },
-            { en: 'Second, it helps me forget about my worries.', ko: '둘째, 걱정을 잊는 데 도움이 됩니다.' },
-            { en: 'Also, it makes the workplace more enjoyable.', ko: '또한 직장을 더 즐겁게 만들어 줍니다.' }
+          title: "인터넷 · 정보", items: [
+            { en: "They can get a lot of useful information on the internet.", ko: "그들은 인터넷상에서 많은 유용한 정보를 얻을 수 있어요." },
+            { en: "They can get a lot of latest information on the internet.", ko: "그들은 인터넷상에서 많은 최신 정보를 얻을 수 있어요." },
+            { en: "It's faster and more convenient.", ko: "그것은 더 빠르고 더 편리해요." },
+            { en: "There is a lot of inaccurate information on the internet, so it's not reliable.", ko: "인터넷에는 많은 부정확한 정보가 있어서 믿을 만하지가 않아요." },
+            { en: "It is very distracting for students, so students can't focus on their studies.", ko: "그것은 학생들의 집중을 분산시켜서 학생들은 공부에 집중할 수 없어요." },
+            { en: "It is very distracting for students, so students can't focus on their work.", ko: "그것은 학생들의 집중을 분산시켜서 학생들은 일에 집중할 수 없어요." }
           ]
         },
         {
-          title: '결론 · For these reasons', items: [
-            { en: 'For these reasons, I think it is a good idea.', ko: '이런 이유로 저는 좋은 생각이라고 생각합니다.' },
-            { en: 'For these reasons, I agree with this idea.', ko: '이런 이유로 저는 이 생각에 동의합니다.' },
-            { en: 'For these reasons, I think it is better to work from home.', ko: '이런 이유로 재택근무가 더 낫다고 생각합니다.' },
-            { en: 'For these reasons, I believe everyone should try it.', ko: '이런 이유로 모든 사람이 시도해 봐야 한다고 생각합니다.' },
-            { en: 'For these reasons, I think it is necessary for students.', ko: '이런 이유로 학생들에게 필요하다고 생각합니다.' },
-            { en: 'For these reasons, I prefer to do it in the morning.', ko: '이런 이유로 저는 아침에 하는 것을 선호합니다.' },
-            { en: 'For these reasons, I do not think it is a good idea.', ko: '이런 이유로 그것은 좋은 생각이 아니라고 생각합니다.' },
-            { en: 'For these reasons, I think it is a great choice.', ko: '이런 이유로 훌륭한 선택이라고 생각합니다.' }
+          title: "소통 · 친밀감", items: [
+            { en: "I can get responses right away.", ko: "저는 즉시 답변을 받을 수 있어요." },
+            { en: "I can understand the speaker's feeling more accurately.", ko: "저는 화자의 감정을 더 정확하게 이해할 수 있어요." },
+            { en: "They can create a friendly work atmosphere.", ko: "그들은 친근한 업무 분위기를 만들 수 있어요." },
+            { en: "They can create a friendly atmosphere.", ko: "그들은 친근한 분위기를 만들 수 있어요." },
+            { en: "They can communicate with others better.", ko: "그들은 다른 사람들과 더 잘 소통할 수 있어요." },
+            { en: "They can be good team players and make good relationships with others.", ko: "그들은 훌륭한 팀원이 될 수 있고 다른 사람들과 좋은 관계를 맺을 수 있어요." }
+          ]
+        },
+        {
+          title: "리더십 · 영향력", items: [
+            { en: "They can have a good reputation.", ko: "그들은 좋은 평판을 받을 수 있어요." },
+            { en: "They can be very influential.", ko: "그들은 매우 영향력이 있을 수 있어요." },
+            { en: "They can motivate others.", ko: "그들은 다른 사람들을 동기 부여할 수 있어요." }
+          ]
+        },
+        {
+          title: "변화 · 경쟁", items: [
+            { en: "Everything is always changing and there is a lot of competition.", ko: "모든 것이 항상 변화하고 경쟁이 치열해요." },
+            { en: "They face a lot of challenges and difficulties.", ko: "그들은 많은 도전과 어려움에 직면해요." },
+            { en: "He is able to handle a variety of situations due to his confidence.", ko: "그는 그의 자신감 덕분에 다양한 상황을 처리할 수 있어요." }
+          ]
+        },
+        {
+          title: "직장 · 만족도", items: [
+            { en: "They have a lot of experience.", ko: "그들은 많은 경험을 가지고 있어요." },
+            { en: "They have a lot of knowledge.", ko: "그들은 많은 지식을 가지고 있어요." },
+            { en: "Employees can work more efficiently and productively.", ko: "직원들은 더 효율적이고 더 생산적으로 일할 수 있어요." },
+            { en: "Employees can be more satisfied with their jobs.", ko: "직원들은 그들의 직업에 더 만족할 수 있어요." },
+            { en: "It can make a better work environment.", ko: "그것은 더 나은 업무 환경을 만들 수 있어요." }
+          ]
+        },
+        {
+          title: "고객 · 사업 성과", items: [
+            { en: "They might appear less professional.", ko: "그들은 덜 전문적으로 보일 수 있어요." },
+            { en: "Customers will feel satisfied and remain loyal.", ko: "고객들은 만족감을 느낄 것이고 계속 충성할 거예요." },
+            { en: "It will attract more customers.", ko: "그것은 더 많은 고객을 유치할 거예요." },
+            { en: "The business will be more successful.", ko: "그 사업은 더 성공할 거예요." },
+            { en: "People frequently use social media, so it will be very effective.", ko: "사람들은 소셜 미디어를 자주 이용해서 그것은 매우 효과적일 거예요." }
+          ]
+        },
+        {
+          title: "건강", items: [
+            { en: "It relieves their stress and they can relax.", ko: "그것은 그들의 스트레스를 풀어주고 그들은 편히 쉴 수 있어요." },
+            { en: "It is good for their physical health.", ko: "그것은 그들의 신체적 건강에 좋아요." },
+            { en: "It is good for their mental health.", ko: "그것은 그들의 정신적 건강에 좋아요." },
+            { en: "It is good for their health.", ko: "그것은 그들의 건강에 좋아요." },
+            { en: "It is not good for their health.", ko: "그것은 그들의 건강에 좋지 않아요." },
+            { en: "It can develop healthy habits.", ko: "그것은 건강한 습관들을 기를 수 있어요." },
+            { en: "It can develop unhealthy habits.", ko: "그것은 건강하지 않은 습관들을 기를 수 있어요." }
+          ]
+        },
+        {
+          title: "환경", items: [
+            { en: "It is good for the environment.", ko: "그것은 환경에 좋아요." },
+            { en: "Pollution is a serious issue these days.", ko: "환경오염은 요즘 심각한 문제예요." },
+            { en: "It can make a cleaner environment.", ko: "그것은 더 깨끗한 환경을 만들 수 있어요." },
+            { en: "We will be able to protect the environment.", ko: "우리는 환경을 보호할 수 있을 거예요." }
+          ]
+        },
+        {
+          title: "과거와 현재 비교", items: [
+            { en: "Most of all, people can find answers very quickly on the internet, so they can save time and get the information right away. However, in the past, people had to go to the library and look through books, so it took a long time to find what they were looking for.", ko: "무엇보다도 사람들은 인터넷에서 아주 빠르게 답을 찾을 수 있어요. 그래서 시간을 절약할 수 있고 정보를 바로 얻을 수 있어요. 하지만 예전에는 사람들이 도서관에 가서 책을 뒤져야 했어요. 그래서 그들이 찾고 있던 것을 찾는 데 시간이 오래 걸렸어요." },
+            { en: "Previously, students had to go to a classroom to study.", ko: "예전에는 학생들이 공부를 하기 위해 교실에 가야만 했어요." },
+            { en: "But these days, they can study online without going anywhere.", ko: "하지만 요즘은 그들은 어디 가지 않아도 온라인으로 공부할 수 있어요." },
+            { en: "People used to wait for a taxi, but now they use mobile apps to call a taxi.", ko: "사람들이 예전에는 택시를 기다리곤 했지만 지금은 택시를 부르기 위해 모바일 애플리케이션을 사용해요." },
+            { en: "Compared to the past, people can get information more easily and quickly online.", ko: "과거와 비교하면 사람들은 온라인에서 정보를 더욱 쉽고 빠르게 얻을 수 있어요." },
+            { en: "Thanks to technology, many workers can work from home and save time.", ko: "기술 덕분에 많은 직장인들이 재택근무를 하고 시간을 절약할 수 있어요." }
           ]
         }
       ]

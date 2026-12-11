@@ -41,9 +41,11 @@ GitHub Pages에서 바로 실행됩니다: **https://mspetter0.github.io/toeic/*
   - `localStorage`(`toeicSpeak.scores.v1`)에 날짜·세트명·총점·등급·파트별 점수·한 줄 메모 **자동 저장**
   - 홈·결과 화면·상단 메뉴의 **「내 점수 기록」**: 최근/최고/평균/응시 횟수, 최근 10회 추이, 기록 삭제·전체 삭제
   - 문제은행의 **「🎙️ 이 문항으로 말해 보기 · 채점」**: 한 문항만 골라 말하고 바로 채점·기록
-- **만능문장 187 · 2026 최신판** (`universal-data.js`)
-  - Part 2 사진 묘사 48 · Part 3 질문 답하기 50 · Part 4 표 34 · Part 5 의견 55 = **187문장(한국어 뜻 + 영어)**
-  - Part 3 50문장은 시계토끼 공식 무료 배포 자료(2026) 기준
+- **만능문장 187 · 2026 영상 원문판** (`universal-data.js`)
+  - 시계토끼제니쌤 「2026 만능문장 187」 영상(https://youtu.be/A14nJjAGqbY, 3:00~1:56:45) 기본 모드 원문 그대로
+  - Part 2 사진 묘사 49 · Part 3 질문 답하기 47 · Part 4 표 39 · Part 5 의견 67 = **202문장(한국어 뜻 + 영어)**
+  - 타임스탬프·4회 반복 구문은 제거, 자동자막 오타·잘림(smartone→smartphone, caser→cashier, Pilades→Pilates 등)은 교정
+  - 데이터 원본: `tools/univ_source.py` → `python3 tools/build_universal.py` 로 `universal-data.js` 재생성
   - **스피킹 모드**: 한국어 뜻 1회 + 영어 1회/4회 반복 재생(MP3)으로 따라 말하기, 외움 표시
   - **테스트 모드**: 뜻만 보고 영어로 말한 뒤 정답 확인 — 음성 인식이 있으면 **일치율 자동 계산**, 없으면 셀프 체크
   - 틀린 문장은 `localStorage`(`toeicSpeak.univ.v1`)에 저장되어 **「다시 연습」** 필터로 반복
@@ -63,8 +65,8 @@ python3 tools/gen_audio.py                               # audio/*.mp3 + manifes
   사진은 모두 생성 이미지입니다.
 - 파트별 문제은행의 Part 5 예상복원문제 답변은 답변집 패턴 양식(뼈대 문장)에 맞춰 새로 쓴 것이고,
   문장 패턴 245개는 사용자가 직접 만든 패턴집(19쪽)을 그대로 옮긴 것입니다. 원본 51제 답변집의 문항은 문제은행에 넣지 않았습니다.
-- **만능문장 187**: Part 3 50문장은 시계토끼(시계토끼제니쌤)가 공개 배포한 무료 PDF(2026)의 문장·해석을 그대로 옮겼고,
-  Part 2·4·5 문장은 같은 만능테마(위치·정정·의견·이유·예시·결론)로 이 앱의 문항에 맞게 정리했습니다.
+- **만능문장 187**: 시계토끼(시계토끼제니쌤)가 공개한 「2026 만능문장 187」 유튜브 영상의 자막(기본 모드)을
+  한국어 뜻 + 영어 문장 쌍으로 옮기고 오타만 교정했습니다(문장 자체는 임의로 바꾸지 않음).
   2026 만능문장 표현은 모의고사·문제은행 모범답안에도 반영했습니다(지문·표·사진은 자체 창작 유지).
 
 TOEIC is a registered trademark of ETS. 이 사이트는 ETS·YBM과 무관한 비공식 연습 도구입니다.
@@ -74,7 +76,7 @@ TOEIC is a registered trademark of ETS. 이 사이트는 ETS·YBM과 무관한 �
 - 사이트: https://mspetter0.github.io/toeic/
 - GitHub Pages 소스: `gh-pages` 브랜치(루트)
 - 수정 반영: `git push origin main` 후 `git push origin main:gh-pages`
-- 자산 캐시 버전: `index.html` 의 `?v=` 값을 함께 올립니다(현재 `20261211d`).
+- 자산 캐시 버전: `index.html` 의 `?v=` 값을 함께 올립니다(현재 `20261211e`).
 
 ## 로컬 실행
 
