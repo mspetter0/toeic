@@ -2250,6 +2250,8 @@
     s.phase = 'directions';
     hideTimer();
     setRecBadge(false);
+    const qbar = $('#exQ');
+    if (qbar) qbar.textContent = '';   /* 실제 시험의 Directions 화면에는 문항 카운터가 없다 */
     setSkipFor('directions');
     setHint('');
     const stage = $('#examStage');
@@ -2348,7 +2350,8 @@
     if (!s.dirShown[q.part]) {
       s.dirShown[q.part] = true;
       return showDirections(q.part, () => {
-        if (!session || session.idx === undefined) return;
+        if (!session) return;
+        updateChrome(q);
         renderStage(q);
         runPart(q);
       });
